@@ -418,7 +418,7 @@ fun HouseDetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "LONG-TERM MONTHLY LEASE TERMS",
+                            text = "MONTHLY RENT & TERMS",
                             style = LoopType.EditorialTag,
                             color = InkSecondary
                         )

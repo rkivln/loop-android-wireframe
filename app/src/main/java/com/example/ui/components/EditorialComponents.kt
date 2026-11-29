@@ -1012,7 +1012,7 @@ fun ProfileMarker(
 @Composable
 fun StickyBottomAction(
     pricePerDay: Int,
-    actionButtonText: String = "Reserve Piece",
+    actionButtonText: String = "Reserve Item",
     onActionClick: () -> Unit,
     modifier: Modifier = Modifier,
     noteText: String? = "Instant confirmation · Free cancellation"

@@ -359,7 +359,7 @@ fun CreateListingScreen(
             .navigationBarsPadding()
     ) {
         EditorialTopBar(
-            title = if (isEditMode) "Edit Piece" else "Publish Piece",
+            title = if (isEditMode) "Edit Item" else "Post an Item",
             onBack = onBack
         )
 
@@ -399,14 +399,14 @@ fun CreateListingScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.AddPhotoAlternate,
-                                    contentDescription = "Upload Studio Photography",
+                                    contentDescription = "Add Item Photos",
                                     tint = InkCharcoal,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "Upload Studio Photography",
+                                text = "Add Item Photos",
                                 style = LoopType.TitleMedium.copy(fontSize = 14.5.sp),
                                 color = InkCharcoal
                             )
@@ -741,7 +741,7 @@ fun CreateListingScreen(
                         when (val pState = photoAiState) {
                             AiPhotoAutoFillUiState.Idle -> {
                                 Text(
-                                    text = "Let Gemini identify your gear, match the department, draft notes, and suggest fair INR rates from your photos.",
+                                    text = "Let AI identify your item, pick a category, draft a description, and suggest a fair daily rate.",
                                     style = LoopType.BodySmall,
                                     color = InkSecondary
                                 )
@@ -834,10 +834,10 @@ fun CreateListingScreen(
                 }
             }
 
-            // Department Selector
+            // Category Selector
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "DEPARTMENT",
+                    text = "CATEGORY",
                     style = LoopType.EditorialTag,
                     color = InkSecondary
                 )
@@ -857,18 +857,18 @@ fun CreateListingScreen(
                 }
             }
 
-            // Object Name
+            // Item Name
             EditorialFormField(
-                label = "OBJECT NAME",
+                label = "ITEM NAME",
                 value = title,
                 onValueChange = { title = it },
                 placeholder = "e.g. Mirrorless Camera, Drill Kit, City Bike",
                 testTag = "listing_title_input"
             )
 
-            // Daily Circulation Rate
+            // Daily Rent
             EditorialFormField(
-                label = "DAILY CIRCULATION RATE (₹)",
+                label = "DAILY RENT (₹)",
                 value = dailyRateStr,
                 onValueChange = { dailyRateStr = it.filter { ch -> ch.isDigit() } },
                 placeholder = "e.g. 500",
@@ -999,7 +999,7 @@ fun CreateListingScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "GEMINI AI VALUATION",
+                            text = "PRICE ESTIMATE WITH AI",
                             style = LoopType.EditorialTag,
                             color = AccentForestGreen
                         )
@@ -1014,7 +1014,7 @@ fun CreateListingScreen(
                             color = InkSecondary
                         )
                         SecondaryCTA(
-                            text = if (title.isBlank()) "Enter object name for AI appraisal" else "Suggest Fair INR Rate & Deposit",
+                            text = if (title.isBlank()) "Enter item name for AI price estimate" else "Suggest Fair Rate & Deposit",
                             onClick = { if (title.isNotBlank()) evaluateWithAi() },
                             testTag = "create_listing_ai_button"
                         )
@@ -1136,7 +1136,7 @@ fun CreateListingScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Delete Piece from Catalog",
+                            text = "Delete Listing",
                             style = LoopType.BodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = AlertCrimson
                         )
@@ -1155,7 +1155,7 @@ fun CreateListingScreen(
             Spacer(modifier = Modifier.height(4.dp))
         }
 
-        // Bottom Publish / Save CTA
+        // Bottom Post / Save CTA
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1165,15 +1165,15 @@ fun CreateListingScreen(
             PrimaryCTA(
                 text = when {
                     isSubmitting && isEditMode -> "Saving Changes..."
-                    isSubmitting -> "Publishing..."
+                    isSubmitting -> "Posting..."
                     isEditMode -> "Save Changes"
-                    else -> "Publish to Living Catalog"
+                    else -> "Post Item"
                 },
                 onClick = {
                     val rate = dailyRateStr.toIntOrNull() ?: 500
                     val dep = depositStr.toIntOrNull() ?: 1000
                     if (title.isBlank()) {
-                        submitError = "Please enter an object name."
+                        submitError = "Please enter an item name."
                         return@PrimaryCTA
                     }
                     isSubmitting = true
@@ -1235,7 +1235,7 @@ fun CreateListingScreen(
                                 submitError = it.localizedMessage ?: if (isEditMode) {
                                     "Could not save changes."
                                 } else {
-                                    "Could not publish piece."
+                                    "Could not post item."
                                 }
                             }
                         )
@@ -1254,8 +1254,8 @@ fun CreateListingScreen(
             containerColor = PaperPureWhite,
             titleContentColor = InkCharcoal,
             textContentColor = InkSecondary,
-            title = { Text("Delete this piece?", style = LoopType.HeadlineMedium.copy(fontSize = 18.sp)) },
-            text = { Text("This listing will be permanently removed from your catalog.", style = LoopType.BodyMedium) },
+            title = { Text("Delete this item?", style = LoopType.HeadlineMedium.copy(fontSize = 18.sp)) },
+            text = { Text("This listing will be permanently removed.", style = LoopType.BodyMedium) },
             confirmButton = {
                 TextButton(
                     onClick = {

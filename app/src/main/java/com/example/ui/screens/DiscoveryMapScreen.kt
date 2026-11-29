@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -71,6 +72,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -102,6 +104,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.LocationHelper
 import com.example.data.RentalRepository
@@ -150,7 +155,7 @@ private val MapHubRadiusStrokeDark = Color(0xFF5EEAD4)
 enum class MapLayerOption(val label: String, val subtitle: String) {
     STREET_VECTOR("Street Vector", "Clean vector streets"),
     OSM_CLASSIC("OSM Classic", "OpenStreetMap tiles"),
-    ARCHITECTURAL_GRID("Grid Blueprint", "Minimal architectural")
+    ARCHITECTURAL_GRID("Simple Grid", "Clean map view")
 }
 
 fun MapLayerOption.getIconVector(): ImageVector {
@@ -158,6 +163,39 @@ fun MapLayerOption.getIconVector(): ImageVector {
         MapLayerOption.STREET_VECTOR -> Icons.Default.Map
         MapLayerOption.OSM_CLASSIC -> Icons.Default.Terrain
         MapLayerOption.ARCHITECTURAL_GRID -> Icons.Default.Architecture
+    }
+}
+
+internal enum class MapLocationStatus {
+    ACQUIRING_GPS,
+    LIVE_GPS_LOCKED,
+    PROFILE_AREA_FALLBACK,
+    LOCATION_SERVICES_OFF,
+    PERMISSION_REQUIRED
+}
+
+internal fun formatMapGpsPillLabel(
+    status: MapLocationStatus,
+    resolvedAreaLabel: String?,
+    profileLocation: String,
+    lat: Double?,
+    lng: Double?
+): String {
+    val cleanArea = resolvedAreaLabel?.trim()?.takeIf { it.isNotBlank() }
+        ?: profileLocation.trim().takeIf { it.isNotBlank() }
+    return when (status) {
+        MapLocationStatus.LIVE_GPS_LOCKED -> when {
+            cleanArea != null -> "GPS LIVE · ${cleanArea.uppercase()}"
+            lat != null && lng != null -> "GPS LIVE · %.3f, %.3f".format(lat, lng)
+            else -> "GPS LIVE"
+        }
+        MapLocationStatus.ACQUIRING_GPS -> "LOCATING GPS..."
+        MapLocationStatus.PROFILE_AREA_FALLBACK -> when {
+            cleanArea != null -> "AREA · ${cleanArea.uppercase()} · RETRY GPS"
+            else -> "GPS WEAK · TAP TO RETRY"
+        }
+        MapLocationStatus.LOCATION_SERVICES_OFF -> "LOCATION OFF · TAP TO TURN ON"
+        MapLocationStatus.PERMISSION_REQUIRED -> "TAP TO ENABLE GPS"
     }
 }
 
@@ -176,6 +214,7 @@ fun DiscoveryMapScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     val allPins by RentalRepository.discoveryPinsFlow.collectAsStateWithLifecycle()
     val userProfile by RentalRepository.userProfileFlow.collectAsStateWithLifecycle()
@@ -186,31 +225,42 @@ fun DiscoveryMapScreen(
     var userLat by remember { mutableStateOf<Double?>(null) }
     var userLng by remember { mutableStateOf<Double?>(null) }
     var resolvedAreaLabel by remember { mutableStateOf<String?>(null) }
-    var isGpsActive by remember { mutableStateOf(false) }
+    var locationStatus by remember { mutableStateOf(MapLocationStatus.ACQUIRING_GPS) }
+    var gpsRetryNonce by remember { mutableIntStateOf(0) }
 
     // Interactive Pan & Zoom for Light Architectural Canvas Map
     var panOffsetX by remember { mutableFloatStateOf(0f) }
     var panOffsetY by remember { mutableFloatStateOf(0f) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
 
-    val refreshLiveGps: () -> Unit = {
-        LocationHelper.fetchCurrentLocation(
-            context = context,
-            onLocationReceived = { lat, lng ->
-                userLat = lat
-                userLng = lng
-                isGpsActive = true
-                panOffsetX = 0f
-                panOffsetY = 0f
-                zoomScale = 1.2f
-                coroutineScope.launch {
-                    resolvedAreaLabel = LocationHelper.reverseGeocodeLocation(context, lat, lng)
-                }
-            },
-            onLocationUnavailable = {
-                isGpsActive = false
+    val isGpsActive = locationStatus == MapLocationStatus.LIVE_GPS_LOCKED
+
+    suspend fun applyProfileAreaFallback(targetStatus: MapLocationStatus) {
+        val profileArea = userProfile.location.trim()
+        val geocodedProfile = if (profileArea.isNotBlank()) {
+            LocationHelper.forwardGeocodeArea(context, profileArea)
+        } else {
+            null
+        }
+        if (geocodedProfile != null) {
+            userLat = geocodedProfile.first
+            userLng = geocodedProfile.second
+            resolvedAreaLabel = profileArea
+        } else if (userLat == null || userLng == null) {
+            val fallbackPin = allPins.firstOrNull {
+                LocationHelper.isUsableCoordinate(it.latitude, it.longitude)
             }
-        )
+            if (fallbackPin != null) {
+                userLat = fallbackPin.latitude
+                userLng = fallbackPin.longitude
+                resolvedAreaLabel = profileArea.ifBlank {
+                    fallbackPin.locationName.takeIf { it.isNotBlank() }
+                }
+            } else if (profileArea.isNotBlank()) {
+                resolvedAreaLabel = profileArea
+            }
+        }
+        locationStatus = targetStatus
     }
 
     // Pulse Animation for GPS Location Dot
@@ -234,20 +284,110 @@ fun DiscoveryMapScreen(
         label = "pulse_alpha"
     )
 
-    // Permission Launcher for GPS Location
+    // Multi-permission Launcher (Fine + Coarse) for Android 12+ compatibility
     val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            refreshLiveGps()
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            gpsRetryNonce++
         } else {
-            isGpsActive = false
+            coroutineScope.launch {
+                applyProfileAreaFallback(MapLocationStatus.PERMISSION_REQUIRED)
+            }
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (LocationHelper.hasLocationPermission(context)) {
-            refreshLiveGps()
+    // Play Services Location Settings dialog launcher (when device Location is genuinely off)
+    val locationSettingsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) {
+        gpsRetryNonce++
+    }
+
+    val promptTurnOnLocationSettings: () -> Unit = {
+        coroutineScope.launch {
+            val pendingIntent = LocationHelper.checkLocationSettingsResolvable(context)
+            if (pendingIntent != null) {
+                runCatching {
+                    locationSettingsLauncher.launch(
+                        IntentSenderRequest.Builder(pendingIntent).build()
+                    )
+                }.onFailure {
+                    LocationHelper.openDeviceLocationSettings(context)
+                }
+            } else if (!LocationHelper.isDeviceLocationEnabled(context)) {
+                LocationHelper.openDeviceLocationSettings(context)
+            } else {
+                gpsRetryNonce++
+            }
+        }
+    }
+
+    val handleLocationActionClick: () -> Unit = {
+        when {
+            !LocationHelper.hasLocationPermission(context) -> {
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            }
+            !LocationHelper.isDeviceLocationEnabled(context) -> {
+                promptTurnOnLocationSettings()
+            }
+            else -> {
+                gpsRetryNonce++
+            }
+        }
+    }
+
+    // Re-check location state on ON_RESUME if user enabled Location or Permissions externally
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val hasPerm = LocationHelper.hasLocationPermission(context)
+                val isEnabled = LocationHelper.isDeviceLocationEnabled(context)
+                if (hasPerm && isEnabled && locationStatus != MapLocationStatus.LIVE_GPS_LOCKED) {
+                    gpsRetryNonce++
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Deterministic high-accuracy acquisition pipeline with profile-area fallback
+    LaunchedEffect(gpsRetryNonce) {
+        if (!LocationHelper.hasLocationPermission(context)) {
+            applyProfileAreaFallback(MapLocationStatus.PERMISSION_REQUIRED)
+            return@LaunchedEffect
+        }
+        if (!LocationHelper.isDeviceLocationEnabled(context)) {
+            applyProfileAreaFallback(MapLocationStatus.LOCATION_SERVICES_OFF)
+            return@LaunchedEffect
+        }
+
+        locationStatus = MapLocationStatus.ACQUIRING_GPS
+        val coords = LocationHelper.fetchHighAccuracyMapLocation(context)
+        if (coords != null) {
+            val (lat, lng) = coords
+            userLat = lat
+            userLng = lng
+            panOffsetX = 0f
+            panOffsetY = 0f
+            zoomScale = 1.2f
+            locationStatus = MapLocationStatus.LIVE_GPS_LOCKED
+            val geocodedLabel = LocationHelper.reverseGeocodeLocation(context, lat, lng)
+            if (!geocodedLabel.isNullOrBlank()) {
+                resolvedAreaLabel = geocodedLabel
+            } else if (resolvedAreaLabel.isNullOrBlank()) {
+                resolvedAreaLabel = userProfile.location.trim().takeIf { it.isNotBlank() }
+            }
+        } else {
+            applyProfileAreaFallback(MapLocationStatus.PROFILE_AREA_FALLBACK)
         }
     }
 
@@ -309,6 +449,7 @@ fun DiscoveryMapScreen(
                     selectedPin = selectedPin,
                     centerLat = userLat,
                     centerLng = userLng,
+                    showUserMarker = isGpsActive,
                     styleKey = if (selectedLayer == MapLayerOption.OSM_CLASSIC) "osm" else "vector",
                     recenterTrigger = recenterTrigger,
                     showOverlayControls = false,
@@ -328,13 +469,7 @@ fun DiscoveryMapScreen(
                         isLayerMenuOpen = false
                         selectedPin = null
                     },
-                    onRequestGpsRecenter = {
-                        if (LocationHelper.hasLocationPermission(context)) {
-                            refreshLiveGps()
-                        } else {
-                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                        }
-                    }
+                    onRequestGpsRecenter = handleLocationActionClick
                 )
             }
             MapLayerOption.ARCHITECTURAL_GRID -> {
@@ -632,14 +767,14 @@ fun DiscoveryMapScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (allPins.isEmpty()) "No pieces mapped yet" else "No pins in this category",
+                    text = if (allPins.isEmpty()) "No items on the map yet" else "No pins in this category",
                     style = LoopType.HeadlineMedium.copy(fontSize = 17.sp),
                     color = InkCharcoal,
                     textAlign = TextAlign.Center
                 )
                 Text(
                     text = if (allPins.isEmpty()) {
-                        "Publish your first item or community post with GPS enabled to place it on the live map."
+                        "Post your first item or community event with location enabled to place it on the map."
                     } else {
                         "Switch back to All to view available pins nearby."
                     },
@@ -649,7 +784,7 @@ fun DiscoveryMapScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 PrimaryCTA(
-                    text = if (allPins.isEmpty()) "Publish Piece" else "Show All Pins",
+                    text = if (allPins.isEmpty()) "Post an Item" else "Show All Pins",
                     onClick = {
                         if (allPins.isEmpty()) {
                             onPublishPiece()
@@ -848,13 +983,18 @@ fun DiscoveryMapScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .heightIn(min = 40.dp)
+                            .heightIn(min = 48.dp)
                             .shadow(3.dp, RoundedCornerShape(100.dp))
                             .clip(RoundedCornerShape(100.dp))
                             .background(PaperPureWhite)
                             .border(
                                 1.dp,
-                                if (isGpsActive) AccentForestGreen.copy(alpha = 0.4f) else PaperBorder,
+                                when (locationStatus) {
+                                    MapLocationStatus.LIVE_GPS_LOCKED -> AccentForestGreen.copy(alpha = 0.4f)
+                                    MapLocationStatus.ACQUIRING_GPS,
+                                    MapLocationStatus.PROFILE_AREA_FALLBACK -> AccentWarmYellow.copy(alpha = 0.7f)
+                                    else -> PaperBorder
+                                },
                                 RoundedCornerShape(100.dp)
                             )
                             .clickable(
@@ -862,13 +1002,9 @@ fun DiscoveryMapScreen(
                                 indication = ripple(bounded = true)
                             ) {
                                 isLayerMenuOpen = false
-                                if (LocationHelper.hasLocationPermission(context)) {
-                                    refreshLiveGps()
-                                } else {
-                                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                                }
+                                handleLocationActionClick()
                             }
-                            .padding(horizontal = 16.dp, vertical = 9.dp)
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
                             .testTag("map_gps_status_pill"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -877,16 +1013,23 @@ fun DiscoveryMapScreen(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(if (isGpsActive && userLat != null) Color(0xFF2563EB) else InkMuted)
+                                    .background(
+                                        when {
+                                            isGpsActive && userLat != null -> Color(0xFF2563EB)
+                                            locationStatus == MapLocationStatus.ACQUIRING_GPS ||
+                                                locationStatus == MapLocationStatus.PROFILE_AREA_FALLBACK -> AccentWarmYellow
+                                            else -> InkMuted
+                                        }
+                                    )
                             )
                             Spacer(modifier = Modifier.width(7.dp))
-                            val gpsHeaderText = when {
-                                isGpsActive && userLat != null && userLng != null -> {
-                                    resolvedAreaLabel?.let { "GPS LIVE · ${it.uppercase()}" }
-                                        ?: "GPS LIVE · %.3f, %.3f".format(userLat, userLng)
-                                }
-                                else -> "TAP TO ENABLE GPS"
-                            }
+                            val gpsHeaderText = formatMapGpsPillLabel(
+                                status = locationStatus,
+                                resolvedAreaLabel = resolvedAreaLabel,
+                                profileLocation = userProfile.location,
+                                lat = userLat,
+                                lng = userLng
+                            )
                             Text(
                                 text = gpsHeaderText,
                                 style = LoopType.EditorialTag.copy(fontSize = 10.5.sp),
@@ -1100,17 +1243,26 @@ fun DiscoveryMapScreen(
                             indication = ripple(bounded = true)
                         ) {
                             isLayerMenuOpen = false
-                            if (LocationHelper.hasLocationPermission(context)) {
-                                if (userLat != null && userLng != null) {
-                                    recenterTrigger++
-                                    panOffsetX = 0f
-                                    panOffsetY = 0f
-                                    zoomScale = 1.2f
-                                } else {
-                                    refreshLiveGps()
+                            when (locationStatus) {
+                                MapLocationStatus.LIVE_GPS_LOCKED -> {
+                                    if (userLat != null && userLng != null) {
+                                        recenterTrigger++
+                                        panOffsetX = 0f
+                                        panOffsetY = 0f
+                                        zoomScale = 1.2f
+                                    } else {
+                                        gpsRetryNonce++
+                                    }
                                 }
-                            } else {
-                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                else -> {
+                                    if (userLat != null && userLng != null) {
+                                        recenterTrigger++
+                                        panOffsetX = 0f
+                                        panOffsetY = 0f
+                                        zoomScale = 1.2f
+                                    }
+                                    handleLocationActionClick()
+                                }
                             }
                         }
                         .testTag("map_recenter_btn"),

@@ -131,7 +131,7 @@ fun AuthScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "The Living Community Catalog",
+                    text = "Your Neighborhood Rental Hub",
                     style = LoopType.EditorialTag,
                     color = AccentForestGreen
                 )
@@ -139,7 +139,7 @@ fun AuthScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = "Sign in with Google to publish items, share local posts, and reserve gear from neighbors near you.",
+                    text = "Sign in with Google to post items, join local updates, and rent from neighbors near you.",
                     style = LoopType.BodyEditorial,
                     color = InkSecondary,
                     textAlign = TextAlign.Center,
@@ -147,7 +147,7 @@ fun AuthScreen(
                 )
             }
 
-            // Editorial Feature Summary Card
+            // Feature Summary Card
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,20 +160,20 @@ fun AuthScreen(
                 EditorialFeatureRow(
                     icon = Icons.Default.CameraAlt,
                     badgeColor = AccentPowderBlue,
-                    title = "Community Marketplace",
-                    subtitle = "Cameras, tools, electronics, furniture & mobility"
+                    title = "Rent Nearby Items",
+                    subtitle = "Cameras, tools, electronics, furniture & bikes"
                 )
                 EditorialFeatureRow(
                     icon = Icons.Default.Groups,
                     badgeColor = AccentPeach,
                     title = "Local Events & Meetups",
-                    subtitle = "Neighborhood meetups, skill shares & study circles"
+                    subtitle = "Neighborhood meetups, study groups & local help"
                 )
                 EditorialFeatureRow(
                     icon = Icons.Default.CheckCircle,
                     badgeColor = AccentMint,
-                    title = "Real-time Studio Dispatch",
-                    subtitle = "Instant host chat, bookings & Gemini AI pricing"
+                    title = "Direct Messaging",
+                    subtitle = "Chat with owners, book items & get fair price tips"
                 )
             }
 

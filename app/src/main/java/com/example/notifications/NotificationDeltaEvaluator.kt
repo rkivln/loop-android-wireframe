@@ -146,8 +146,8 @@ object NotificationDeltaEvaluator {
                         NotificationAlertEvent(
                             eventKey = eventKey,
                             category = NotificationCategory.MESSAGE,
-                            title = "Studio Dispatch",
-                            body = "New encrypted message · Tap to open",
+                            title = "New Message",
+                            body = "New message · Tap to open",
                             senderName = null,
                             hidePreview = true,
                             deepLink = NotificationDeepLink.Conversation(conv.id)
@@ -218,7 +218,7 @@ object NotificationDeltaEvaluator {
                                         eventKey = statusKey,
                                         category = NotificationCategory.REVIEW_PAYOUT,
                                         title = "Return Complete · +₹${booking.totalPaid} Payout",
-                                        body = "${booking.item.title} returned by ${booking.renterName.ifBlank { "renter" }}. Earnings added to your Studio Shelf.",
+                                        body = "${booking.item.title} returned by ${booking.renterName.ifBlank { "renter" }}. Earnings added to your profile.",
                                         deepLink = NotificationDeepLink.Booking(booking.id)
                                     )
                                 } else {

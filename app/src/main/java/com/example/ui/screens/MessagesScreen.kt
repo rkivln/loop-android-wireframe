@@ -46,14 +46,11 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -97,19 +94,15 @@ import com.example.ui.components.MessagesSkeletonList
 import com.example.ui.components.PhotoBitmapProcessor
 import com.example.ui.components.UserAvatar
 import com.example.ui.components.chat.ChatAttachmentSheet
-import com.example.ui.components.chat.ChatLockStatusBadge
 import com.example.ui.components.chat.ChatMessageBubble
 import com.example.ui.components.chat.ChatPendingPhotoStrip
 import com.example.ui.components.chat.ChatPhotoZoomModal
 import com.example.ui.components.chat.ChatPickupPinDialog
 import com.example.ui.components.chat.ChatReplyBanner
 import com.example.ui.components.chat.DisappearingTimerSheet
-import com.example.ui.components.chat.SafetyNumberVerificationModal
 import com.example.ui.theme.AccentForestGreen
 import com.example.ui.theme.AccentMint
 import com.example.ui.theme.AccentWarmYellow
-import com.example.ui.theme.AccentYellowDark
-import com.example.ui.theme.AccentYellowSoft
 import com.example.ui.theme.AlertCrimson
 import com.example.ui.theme.InkCharcoal
 import com.example.ui.theme.InkMuted
@@ -152,8 +145,6 @@ fun MessagesScreen(
     val allHouses by HouseRentalRepository.housesFlow.collectAsStateWithLifecycle()
     val currentProfile by RentalRepository.userProfileFlow.collectAsStateWithLifecycle()
     val isConversationsLoading by RentalRepository.isConversationsLoadingFlow.collectAsStateWithLifecycle()
-    val peerEncryptionStates by RentalRepository.peerEncryptionStatesFlow.collectAsStateWithLifecycle()
-    val ownFingerprint by RentalRepository.ownE2eeFingerprintFlow.collectAsStateWithLifecycle()
 
     var selectedConversationId by remember(initialConversationId) {
         mutableStateOf(initialConversationId)
@@ -189,7 +180,6 @@ fun MessagesScreen(
         val scope = rememberCoroutineScope()
         val listState = rememberLazyListState()
         val messages = messagesMap[convId] ?: activeConversation.messages
-        val peerEncState = peerEncryptionStates[activeConversation.owner.id]
         val isMuted = activeConversation.isMutedFor(currentProfile.uid)
         val timerOption = DisappearingMessageTimer.fromSecondsOrDefault(activeConversation.disappearingTimerSeconds)
 
@@ -198,7 +188,6 @@ fun MessagesScreen(
         var showOptionsMenu by remember { mutableStateOf(false) }
         var showBlockConfirmDialog by remember { mutableStateOf(false) }
         var showMemberProfile by remember { mutableStateOf(false) }
-        var showSafetyNumberModal by remember { mutableStateOf(false) }
         var showDisappearingTimerSheet by remember { mutableStateOf(false) }
         var showAttachmentSheet by remember { mutableStateOf(false) }
         var replyingToMessage by remember(convId) { mutableStateOf<RentalMessage?>(null) }
@@ -368,12 +357,6 @@ fun MessagesScreen(
                                 )
                             }
                         }
-
-                        ChatLockStatusBadge(
-                            encryptionState = peerEncState,
-                            e2eeEnabled = activeConversation.e2eeEnabled,
-                            onClick = { showSafetyNumberModal = true }
-                        )
                     }
 
                     Box {
@@ -394,27 +377,6 @@ fun MessagesScreen(
                             onDismissRequest = { showOptionsMenu = false },
                             modifier = Modifier.background(PaperPureWhite)
                         ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Verify encryption & Safety Number",
-                                        style = LoopType.BodySmall,
-                                        color = InkCharcoal
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.VerifiedUser,
-                                        contentDescription = null,
-                                        tint = AccentForestGreen,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                onClick = {
-                                    showOptionsMenu = false
-                                    showSafetyNumberModal = true
-                                }
-                            )
                             DropdownMenuItem(
                                 text = {
                                     Text(
@@ -487,7 +449,7 @@ fun MessagesScreen(
                     }
                 }
 
-                // Thread privacy indicators (Disappearing timer / Muted / Key Change warning)
+                // Thread privacy indicators (Disappearing timer / Muted)
                 if (activeConversation.disappearingTimerSeconds > 0L || isMuted) {
                     Row(
                         modifier = Modifier
@@ -544,34 +506,6 @@ fun MessagesScreen(
                                 )
                             }
                         }
-                    }
-                }
-
-                if (peerEncState?.keyChangedWarning == true) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 22.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(AccentYellowSoft)
-                            .border(1.dp, AccentYellowDark.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                            .clickable { showSafetyNumberModal = true }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                            .testTag("key_changed_warning_banner"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = "Encryption key changed",
-                            tint = AccentYellowDark,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "${activeConversation.owner.name}'s encryption key changed. Tap to verify Safety Number.",
-                            style = LoopType.Metadata.copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
-                            color = InkCharcoal
-                        )
                     }
                 }
 
@@ -704,19 +638,19 @@ fun MessagesScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = "End-to-end encrypted",
+                                    imageVector = Icons.AutoMirrored.Filled.Chat,
+                                    contentDescription = "Start conversation",
                                     tint = AccentForestGreen,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
                             Text(
-                                text = "Messages are end-to-end encrypted",
+                                text = "Start a conversation",
                                 style = LoopType.TitleMedium.copy(fontSize = 15.sp),
                                 color = InkCharcoal
                             )
                             Text(
-                                text = "Say hello to ${activeConversation.owner.name} to coordinate pickup times, share encrypted photos, or send a meetup pin.",
+                                text = "Say hello to ${activeConversation.owner.name} to agree on pickup times, share photos, or send a meetup pin.",
                                 style = LoopType.BodySmall,
                                 color = InkSecondary,
                                 textAlign = TextAlign.Center
@@ -916,7 +850,7 @@ fun MessagesScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = "Send encrypted message",
+                            contentDescription = "Send message",
                             tint = if (canSend) InkWhite else InkMuted,
                             modifier = Modifier.size(18.dp)
                         )
@@ -938,7 +872,7 @@ fun MessagesScreen(
                     },
                     text = {
                         Text(
-                            text = "This conversation and all of their pieces and community posts will be hidden. You can unblock them in Settings.",
+                            text = "This conversation and all of their items and community posts will be hidden. You can unblock them in Settings.",
                             style = LoopType.BodyMedium
                         )
                     },
@@ -974,29 +908,6 @@ fun MessagesScreen(
                     showMessageButton = false,
                     hasActiveRelationship = true,
                     onDismiss = { showMemberProfile = false }
-                )
-            }
-
-            if (showSafetyNumberModal) {
-                SafetyNumberVerificationModal(
-                    peerName = activeConversation.owner.name,
-                    encryptionState = peerEncState,
-                    ownFingerprint = ownFingerprint,
-                    onVerifyToggle = { verified ->
-                        val peerFp = peerEncState?.peerFingerprint.orEmpty()
-                        if (peerFp.isNotBlank()) {
-                            RentalRepository.verifyPeerSafetyNumber(
-                                peerUid = activeConversation.owner.id,
-                                peerFingerprint = peerFp,
-                                verified = verified
-                            )
-                        }
-                    },
-                    onCopySafetyNumber = { number ->
-                        copyToClipboard(context, "Loop Safety Number", number)
-                        Toast.makeText(context, "Safety Number copied", Toast.LENGTH_SHORT).show()
-                    },
-                    onDismiss = { showSafetyNumberModal = false }
                 )
             }
 
@@ -1086,34 +997,23 @@ fun MessagesScreen(
                 .background(PaperIvory)
                 .statusBarsPadding()
         ) {
-            // Editorial Header: "Studio Dispatch" + subtitle
+            // Header: "Messages" + subtitle
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp, vertical = 12.dp)
             ) {
                 Text(
-                    text = "Studio Dispatch",
+                    text = "Messages",
                     style = LoopType.HeroDisplayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Normal),
                     color = InkCharcoal
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = "End-to-end encrypted",
-                        tint = AccentForestGreen,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = "End-to-end encrypted dialogue with verified hosts",
-                        style = LoopType.BodySmall,
-                        color = InkSecondary
-                    )
-                }
+                Text(
+                    text = "Chat with owners and neighbors",
+                    style = LoopType.BodySmall,
+                    color = InkSecondary
+                )
             }
 
             // White Pill Search Bar
@@ -1141,7 +1041,7 @@ fun MessagesScreen(
                 ) {
                     if (searchQuery.isEmpty()) {
                         Text(
-                            text = "Search makers and equipment...",
+                            text = "Search people or items...",
                             style = LoopType.BodyMedium,
                             color = InkMuted,
                             maxLines = 1
@@ -1241,7 +1141,7 @@ fun MessagesScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Open any camera, studio desk, or e-bike and tap Message to coordinate with the host.",
+                            text = "Open any item or house listing and tap Message to chat with the owner.",
                             style = LoopType.BodySmall,
                             color = InkSecondary,
                             textAlign = TextAlign.Center
@@ -1263,7 +1163,6 @@ fun MessagesScreen(
                 ) {
                     items(filteredConversations, key = { it.id }) { conv ->
                         val isConvMuted = conv.isMutedFor(currentProfile.uid)
-                        val peerState = peerEncryptionStates[conv.owner.id]
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1338,15 +1237,6 @@ fun MessagesScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (conv.e2eeEnabled) {
-                                        Icon(
-                                            imageVector = Icons.Default.Lock,
-                                            contentDescription = "End-to-end encrypted",
-                                            tint = if (peerState?.isVerified == true) AccentForestGreen else InkMuted,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(5.dp))
-                                    }
                                     val previewText = when {
                                         conv.isTyping -> "${conv.owner.name} is typing..."
                                         conv.lastMessage != null -> conv.lastMessage!!.text

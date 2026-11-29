@@ -102,8 +102,8 @@ class LoopFirebaseMessagingService : FirebaseMessagingService() {
                 event = NotificationAlertEvent(
                     eventKey = "fcm:$messageId",
                     category = category,
-                    title = if (hideMessagePreview) "Studio Dispatch" else title,
-                    body = if (hideMessagePreview) "New encrypted message · Tap to open" else body,
+                    title = if (hideMessagePreview) "New Message" else title,
+                    body = if (hideMessagePreview) "New message · Tap to open" else body,
                     senderName = if (hideMessagePreview) null else senderName,
                     hidePreview = hideMessagePreview,
                     deepLink = deepLink

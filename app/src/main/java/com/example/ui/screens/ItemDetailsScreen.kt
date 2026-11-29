@@ -452,8 +452,8 @@ fun ItemDetailsScreen(
                     ) {
                         val stateLabel = when {
                             isBooked -> "Currently booked — pause and delete are locked until return"
-                            isPaused -> "Availability paused — neighbors cannot reserve this piece"
-                            else -> "Live in catalog — you host this piece"
+                            isPaused -> "Availability paused — neighbors cannot book this item"
+                            else -> "Live — your listing"
                         }
                         Text(
                             text = stateLabel,
@@ -475,7 +475,7 @@ fun ItemDetailsScreen(
                             text = if (isBooked) {
                                 "Currently booked by another member. Message the host to ask about upcoming dates."
                             } else {
-                                "Host has paused bookings for this piece."
+                                "Owner has paused bookings for this item."
                             },
                             style = LoopType.Metadata.copy(fontWeight = FontWeight.SemiBold),
                             color = if (isBooked) AlertCrimson else InkCharcoal
@@ -636,7 +636,7 @@ fun ItemDetailsScreen(
                             }
                         }
                         val ownerSubtitle = if (isOwnListing) {
-                            "You host this piece"
+                            "You listed this item"
                         } else {
                             listOfNotNull(
                                 currentItem.owner.badge.takeIf { it.isNotBlank() },
@@ -698,7 +698,7 @@ fun ItemDetailsScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "TRUST & HANDOVER PROTOCOL",
+                            text = "TRUST & PICKUP PROTECTION",
                             style = LoopType.EditorialTag,
                             color = AccentForestGreen
                         )
@@ -716,9 +716,9 @@ fun ItemDetailsScreen(
                         )
                         Text(
                             text = if (currentItem.securityDeposit > 0) {
-                                "₹${currentItem.securityDeposit} refundable deposit protected until safe return"
+                                "₹${currentItem.securityDeposit} refundable deposit held until safe return"
                             } else {
-                                "Community trust verified · zero-deposit handover protection"
+                                "Verified neighbor · safe pickup protection"
                             },
                             style = LoopType.BodySmall,
                             color = InkCharcoal
@@ -736,7 +736,7 @@ fun ItemDetailsScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Multi-day circulation savings: Save 10% on 3+ days · 15% on 7+ days",
+                            text = "Multi-day savings: 10% off 3+ days · 15% off 7+ days",
                             style = LoopType.BodySmall,
                             color = InkSecondary
                         )
@@ -768,15 +768,15 @@ fun ItemDetailsScreen(
                         ) {
                             Icon(
                                 imageVector = if (inspectionVerified) Icons.Default.CheckCircle else Icons.Default.FactCheck,
-                                contentDescription = "Open 5-Point Handover Checklist",
+                                contentDescription = "Open 5-Point Pickup Checklist",
                                 tint = if (inspectionVerified) AccentForestGreen else InkCharcoal,
                                 modifier = Modifier.size(17.dp)
                             )
                             Text(
                                 text = if (inspectionVerified) {
-                                    "Checklist Reviewed — Ready for Handover"
+                                    "Checklist Reviewed — Ready for Pickup"
                                 } else {
-                                    "Preview 5-Point Handover Checklist"
+                                    "Preview 5-Point Pickup Checklist"
                                 },
                                 style = LoopType.Metadata.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
                                 color = if (inspectionVerified) AccentForestGreen else InkCharcoal
@@ -826,7 +826,7 @@ fun ItemDetailsScreen(
                                 color = InkSecondary
                             )
                             SecondaryCTA(
-                                text = "Analyze Piece with Gemini AI",
+                                text = "Check Fair Price & Tips with AI",
                                 onClick = triggerAiValuation,
                                 testTag = "details_ai_match_button"
                             )

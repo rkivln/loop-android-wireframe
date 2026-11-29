@@ -61,25 +61,25 @@ fun WelcomeScreen(
     val slides = remember {
         listOf(
             OnboardingSlide(
-                issueBadge = "ISSUE 01 — OBJECTS OF INTENT",
-                title = "Curated objects for\ntemporary living",
-                subtitle = "Access high-end cameras, analog synths, and design pieces without the burden of ownership.",
+                issueBadge = "SHARE NEARBY ITEMS",
+                title = "Rent what you need,\nonly when you need it",
+                subtitle = "Borrow cameras, music gear, tools, and everyday essentials from people nearby.",
                 heroRes = R.drawable.img_welcome_hero,
                 secondaryRes = R.drawable.img_synth,
                 rotation = -4.5f
             ),
             OnboardingSlide(
-                issueBadge = "ISSUE 02 — URBAN MOBILITY",
-                title = "Travel light,\ncreate boldly",
-                subtitle = "Pick up premium e-bikes and gear from local creators in your neighborhood within minutes.",
+                issueBadge = "LOCAL PICKUP",
+                title = "Travel light,\nexplore more",
+                subtitle = "Find bikes, travel gear, and equipment in your neighborhood in minutes.",
                 heroRes = R.drawable.img_ebike,
                 secondaryRes = R.drawable.img_synth,
                 rotation = 4.0f
             ),
             OnboardingSlide(
-                issueBadge = "ISSUE 03 — TRUSTED MAKERS",
-                title = "A neighborhood\nof trusted makers",
-                subtitle = "Connect with local photographers, artists, and hosts sharing items with full transparency.",
+                issueBadge = "TRUSTED NEIGHBORS",
+                title = "A community\nbuilt on trust",
+                subtitle = "Chat with local owners, schedule pickups easily, and share items safely.",
                 heroRes = R.drawable.img_street,
                 secondaryRes = R.drawable.img_cafe,
                 rotation = -3.5f
@@ -185,7 +185,7 @@ fun WelcomeScreen(
             Spacer(modifier = Modifier.height(22.dp))
 
             PrimaryCTA(
-                text = if (isLastSlide) "Explore the Catalog" else "Continue",
+                text = if (isLastSlide) "Get Started" else "Continue",
                 onClick = {
                     if (isLastSlide) {
                         onGetStarted()

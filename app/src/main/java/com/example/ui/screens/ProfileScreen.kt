@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +31,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -72,6 +73,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -92,6 +94,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -154,9 +157,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class ProfileTab(val label: String) {
-    OVERVIEW("Overview & Bio"),
-    MY_POSTS("Posted Activities"),
-    ACTIVITY("Activity Ledger")
+    OVERVIEW("Overview"),
+    MY_POSTS("My Posts"),
+    ACTIVITY("Activity")
 }
 
 @Composable
@@ -257,12 +260,12 @@ fun ProfileScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Studio Shelf",
+                            text = "My Profile",
                             style = LoopType.HeroDisplayLarge.copy(fontSize = 28.sp),
                             color = InkCharcoal
                         )
                         Text(
-                            text = "Creator identity, posted requests & activity ledger",
+                            text = "Your profile, posts, and recent activity",
                             style = LoopType.Metadata,
                             color = InkSecondary,
                             maxLines = 1,
@@ -301,7 +304,7 @@ fun ProfileScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Edit Bio",
+                                    text = "Edit Profile",
                                     style = LoopType.Metadata.copy(fontWeight = FontWeight.SemiBold),
                                     color = InkCharcoal
                                 )
@@ -555,7 +558,7 @@ fun ProfileScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "CREATOR BIO & PHILOSOPHY",
+                                        text = "ABOUT ME",
                                         style = LoopType.EditorialTag,
                                         color = InkSecondary
                                     )
@@ -570,7 +573,7 @@ fun ProfileScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
 
                                 Text(
-                                    text = userProfile.bio.ifBlank { "Add your creator bio and personal gear aesthetic..." },
+                                    text = userProfile.bio.ifBlank { "Tell neighbors a little about yourself..." },
                                     style = LoopType.BodyEditorial,
                                     color = InkCharcoal
                                 )
@@ -620,7 +623,7 @@ fun ProfileScreen(
                         ) {
                             EditorialMetricBox(
                                 count = "${userProfile.listingsCount}",
-                                label = "Pieces Listed",
+                                label = "Items Listed",
                                 modifier = Modifier.weight(1f)
                             )
                             EditorialMetricBox(
@@ -670,14 +673,14 @@ fun ProfileScreen(
                             )
                             EditorialMenuRow(
                                 icon = Icons.Default.Handshake,
-                                title = "Manage Community Posts",
+                                title = "My Community Posts",
                                 badge = "${userPosts.count { it.status == CommunityPostStatus.ACTIVE }} Open",
                                 onClick = { selectedTab = ProfileTab.MY_POSTS }
                             )
                             EditorialMenuRow(
                                 icon = Icons.Default.Schedule,
-                                title = "Activity Ledger",
-                                badge = "${userActivities.size} records",
+                                title = "Recent Activity",
+                                badge = "${userActivities.size} items",
                                 onClick = { selectedTab = ProfileTab.ACTIVITY }
                             )
                             EditorialMenuRow(
@@ -732,7 +735,7 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Your Community Initiatives",
+                                text = "Your Community Posts",
                                 style = LoopType.HeadlineMedium.copy(fontSize = 17.sp),
                                 color = InkCharcoal
                             )
@@ -864,7 +867,7 @@ fun ProfileScreen(
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
                                     SecondaryCTA(
-                                        text = "Create New Initiative",
+                                        text = "Create Post",
                                         onClick = { isCreatingPost = true }
                                     )
                                 }
@@ -898,13 +901,13 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Recent Ledger Activity",
+                                text = "Recent Activity",
                                 style = LoopType.HeadlineMedium.copy(fontSize = 17.sp),
                                 color = InkCharcoal
                             )
 
                             Text(
-                                text = "${userActivities.size} records",
+                                text = "${userActivities.size} items",
                                 style = LoopType.Metadata,
                                 color = InkSecondary
                             )
@@ -987,6 +990,7 @@ fun ProfileScreen(
             }
             CreateCommunityPostModalSheet(
                 editingPost = editingPost,
+                bottomBarPadding = bottomBarPadding,
                 onPostCreated = { title, type, desc, loc, dt, lat, lng, imageUrl ->
                     RentalRepository.createCommunityPost(
                         title = title,
@@ -2033,6 +2037,7 @@ fun EditProfileModalSheet(
 @Composable
 fun CreateCommunityPostModalSheet(
     editingPost: UserCommunityPost? = null,
+    bottomBarPadding: Dp = 0.dp,
     onPostCreated: (
         title: String,
         type: CommunityPostType,
@@ -2130,46 +2135,76 @@ fun CreateCommunityPostModalSheet(
         }
     }
 
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val sheetBottomClearance = maxOf(
+        imeBottom + 12.dp,
+        if (bottomBarPadding > 0.dp) bottomBarPadding + 10.dp else navBottom + 16.dp
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
-            .clickable(onClick = onDismiss),
+            .statusBarsPadding()
+            .testTag("create_community_post_sheet"),
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(
             modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.5f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .padding(top = 28.dp)
+                .widthIn(max = 600.dp)
                 .fillMaxWidth()
-                .heightIn(max = 680.dp)
+                .fillMaxHeight(0.88f)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .background(PaperPureWhite)
-                .clickable(enabled = false) {}
-                .padding(horizontal = 22.dp, vertical = 20.dp)
-                .navigationBarsPadding()
+                .pointerInput(Unit) { detectTapGestures {} }
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 22.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isEditMode) "Edit Community Post" else "New Community Post",
+                    style = LoopType.HeadlineMedium,
+                    color = InkCharcoal,
+                    modifier = Modifier.weight(1f)
+                )
+
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("create_community_post_close_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = InkSecondary
+                    )
+                }
+            }
+
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 22.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (isEditMode) "Edit Community Initiative" else "New Community Initiative",
-                        style = LoopType.HeadlineMedium,
-                        color = InkCharcoal
-                    )
-
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = InkSecondary
-                        )
-                    }
-                }
 
                 // Type selector
                 Row(
@@ -2530,6 +2565,22 @@ fun CreateCommunityPostModalSheet(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            HorizontalDivider(color = PaperBorderSubtle)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 22.dp,
+                        end = 22.dp,
+                        top = 12.dp,
+                        bottom = sheetBottomClearance
+                    ),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (errorMessage != null) {
                     Text(
                         text = errorMessage ?: "",
@@ -2537,8 +2588,6 @@ fun CreateCommunityPostModalSheet(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
 
                 PrimaryCTA(
                     text = if (isEditMode) "Save Changes" else "Publish to Community Feed",

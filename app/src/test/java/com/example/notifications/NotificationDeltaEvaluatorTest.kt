@@ -395,8 +395,8 @@ class NotificationDeltaEvaluatorTest {
 
         assertEquals(1, result.events.size)
         val alert = result.events.first()
-        assertEquals("Studio Dispatch", alert.title)
-        assertEquals("New encrypted message · Tap to open", alert.body)
+        assertEquals("New Message", alert.title)
+        assertEquals("New message · Tap to open", alert.body)
         assertNull(alert.senderName)
         assertTrue(alert.hidePreview)
         assertFalse(alert.body.contains("9921"))

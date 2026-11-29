@@ -4,19 +4,26 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,9 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.RentalRepository
@@ -56,8 +65,11 @@ import com.example.ui.theme.CaptionTechnical
 import com.example.ui.theme.H1
 import com.example.ui.theme.H2
 import com.example.ui.theme.InkBlack
+import com.example.ui.theme.InkCharcoal
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LightInkCharcoal
 import com.example.ui.theme.LoopType
 import com.example.ui.theme.ParchmentBg
 import com.example.ui.theme.ParchmentBorder
@@ -72,6 +84,7 @@ fun CommunityPhotowalksSheet(
     onCreatePostClick: (() -> Unit)? = null,
     onMessageOrganizer: (UserCommunityPost) -> Unit = {},
     highlightedPostId: String? = null,
+    bottomBarPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onDismiss)
@@ -82,78 +95,109 @@ fun CommunityPhotowalksSheet(
     var selectedAuthorPost by remember { mutableStateOf<UserCommunityPost?>(null) }
     val listState = rememberLazyListState()
 
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val sheetBottomClearance = if (bottomBarPadding > 0.dp) {
+        bottomBarPadding + 14.dp
+    } else {
+        navBottom + 20.dp
+    }
+
     LaunchedEffect(highlightedPostId, communityPosts) {
         val targetId = highlightedPostId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         val index = communityPosts.indexOfFirst { it.id == targetId }
         if (index >= 0) {
-            listState.animateScrollToItem(index + 1)
+            listState.animateScrollToItem(index)
         }
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.55f))
-            .clickable(onClick = onDismiss),
+            .statusBarsPadding()
+            .testTag("community_photowalks_sheet"),
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(
             modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .padding(top = 24.dp)
+                .widthIn(max = 600.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                 .background(ParchmentBg)
-                .clickable(enabled = false) {}
-                .padding(horizontal = 20.dp, vertical = 18.dp)
-                .navigationBarsPadding()
+                .pointerInput(Unit) { detectTapGestures {} }
         ) {
+            // Pinned Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(AccentYellow)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "COMMUNITY BOARD",
+                            style = LoopType.CaptionTechnical,
+                            color = LightInkCharcoal
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Local Meetups & Posts",
+                        style = LoopType.H1,
+                        color = InkCharcoal
+                    )
+                    Text(
+                        text = "Connect with neighbors, collaborate, and join live community gatherings",
+                        style = LoopType.BodySmall,
+                        color = InkSecondary
+                    )
+                }
+
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("community_sheet_close_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = InkBlack
+                    )
+                }
+            }
+
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 6.dp,
+                    bottom = sheetBottomClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(AccentYellow)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "COMMUNITY BOARD",
-                                    style = LoopType.CaptionTechnical,
-                                    color = InkBlack
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Local Meetups & Posts",
-                                style = LoopType.H1
-                            )
-                            Text(
-                                text = "Connect with neighbors, collaborate, and join live community gatherings",
-                                style = LoopType.BodySmall
-                            )
-                        }
-
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close",
-                                tint = InkBlack
-                            )
-                        }
-                    }
-                }
 
                 if (communityPosts.isEmpty()) {
                     item {
@@ -180,6 +224,7 @@ fun CommunityPhotowalksSheet(
                                 Text(
                                     text = "No community posts yet",
                                     style = LoopType.H2,
+                                    color = InkCharcoal,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
@@ -322,7 +367,7 @@ fun CommunityPhotowalksSheet(
                                                         text = if (isRsvped) "Attending" else "RSVP",
                                                         style = LoopType.BodySmall,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = if (isRsvped) StatusGreen else Color.White
+                                                        color = if (isRsvped) StatusGreen else InkWhite
                                                     )
                                                 }
                                             }
@@ -332,13 +377,15 @@ fun CommunityPhotowalksSheet(
 
                                 Text(
                                     text = post.title,
-                                    style = LoopType.H2
+                                    style = LoopType.H2,
+                                    color = InkCharcoal
                                 )
 
                                 if (post.description.isNotBlank()) {
                                     Text(
                                         text = post.description,
-                                        style = LoopType.BodyEditorial
+                                        style = LoopType.BodyEditorial,
+                                        color = InkSecondary
                                     )
                                 }
 

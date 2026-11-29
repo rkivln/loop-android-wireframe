@@ -110,6 +110,7 @@ fun MapLibreGLMapView(
     onRequestGpsRecenter: () -> Unit = {},
     centerLat: Double? = null,
     centerLng: Double? = null,
+    showUserMarker: Boolean = true,
     zoom: Double = 14.8,
     styleKey: String = "vector",
     recenterTrigger: Int = 0,
@@ -185,15 +186,15 @@ fun MapLibreGLMapView(
         }
     }
 
-    // Auto-center MapLibre on live GPS coordinates when active
-    LaunchedEffect(centerLat, centerLng, isMapReady) {
+    // Auto-center MapLibre on live GPS or fallback area coordinates when available
+    LaunchedEffect(centerLat, centerLng, showUserMarker, isMapReady) {
         if (isMapReady && centerLat != null && centerLng != null) {
-            evalJs("window.setUserLocation($centerLat, $centerLng, true);")
+            evalJs("window.setUserLocation($centerLat, $centerLng, true, $showUserMarker);")
         }
     }
 
-    // Trigger explicit recenter from external unified GPS button
-    LaunchedEffect(recenterTrigger) {
+    // Trigger explicit recenter from external unified GPS button once map is ready
+    LaunchedEffect(recenterTrigger, isMapReady) {
         if (recenterTrigger > 0 && isMapReady && centerLat != null && centerLng != null) {
             evalJs("window.flyToCoords($centerLat, $centerLng, $zoom);")
         }
@@ -232,9 +233,10 @@ fun MapLibreGLMapView(
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
-                            isMapReady = true
-                            val escapedJson = pinsJson.replace("\\", "\\\\").replace("'", "\\'")
-                            view?.evaluateJavascript("window.setPinsJson('$escapedJson');", null)
+                            if (isMapReady) {
+                                val escapedJson = pinsJson.replace("\\", "\\\\").replace("'", "\\'")
+                                view?.evaluateJavascript("window.setPinsJson('$escapedJson');", null)
+                            }
                         }
                     }
                     addJavascriptInterface(bridge, "AndroidBridge")

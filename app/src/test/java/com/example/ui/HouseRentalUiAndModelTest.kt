@@ -220,7 +220,7 @@ class HouseRentalUiAndModelTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("house_details_screen").assertIsDisplayed()
-        composeRule.onNodeWithText("LONG-TERM MONTHLY LEASE TERMS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("MONTHLY RENT & TERMS").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("₹22000 / month").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("house_message_landlord_btn").assertIsDisplayed().performClick()
         composeRule.waitForIdle()

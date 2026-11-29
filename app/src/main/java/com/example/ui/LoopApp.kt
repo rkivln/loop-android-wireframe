@@ -908,13 +908,13 @@ fun PublishTypeChooserOverlay(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "PUBLISH TO LOOP",
+                        text = "POST ON LOOP",
                         style = LoopType.EditorialTag,
                         color = AccentForestGreen
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "What would you like to list?",
+                        text = "What would you like to share?",
                         style = LoopType.HeadlineMedium,
                         color = InkCharcoal
                     )
@@ -928,7 +928,7 @@ fun PublishTypeChooserOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close publish chooser",
+                        contentDescription = "Close post options",
                         tint = InkSecondary
                     )
                 }
@@ -937,15 +937,15 @@ fun PublishTypeChooserOverlay(
             if (highlightHouseFirst) {
                 PublishChoiceCard(
                     title = "List a House for Rent",
-                    subtitle = "Long-term monthly apartments, villas & homes with visit scheduling",
+                    subtitle = "Monthly apartments, villas & homes with visit scheduling",
                     icon = Icons.Default.Apartment,
                     emphasized = true,
                     testTag = "chooser_list_house_btn",
                     onClick = onChooseHouse
                 )
                 PublishChoiceCard(
-                    title = "Share Equipment & Gear",
-                    subtitle = "Cameras, studio gear, bikes, audio & tools by the day",
+                    title = "Rent Out an Item",
+                    subtitle = "Cameras, bikes, tools, electronics & gear by the day",
                     icon = Icons.Default.CameraAlt,
                     emphasized = false,
                     testTag = "chooser_list_gear_btn",
@@ -953,8 +953,8 @@ fun PublishTypeChooserOverlay(
                 )
             } else {
                 PublishChoiceCard(
-                    title = "Share Equipment & Gear",
-                    subtitle = "Cameras, studio gear, bikes, audio & tools by the day",
+                    title = "Rent Out an Item",
+                    subtitle = "Cameras, bikes, tools, electronics & gear by the day",
                     icon = Icons.Default.CameraAlt,
                     emphasized = true,
                     testTag = "chooser_list_gear_btn",
@@ -962,7 +962,7 @@ fun PublishTypeChooserOverlay(
                 )
                 PublishChoiceCard(
                     title = "List a House for Rent",
-                    subtitle = "Long-term monthly apartments, villas & homes with visit scheduling",
+                    subtitle = "Monthly apartments, villas & homes with visit scheduling",
                     icon = Icons.Default.Apartment,
                     emphasized = false,
                     testTag = "chooser_list_house_btn",

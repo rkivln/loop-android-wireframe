@@ -132,7 +132,7 @@ fun BookingScreen(
             .navigationBarsPadding()
     ) {
         EditorialTopBar(
-            title = "Reserve Piece",
+            title = "Reserve Item",
             onBack = onBack
         )
 
@@ -192,7 +192,7 @@ fun BookingScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "HANDOVER PIN",
+                            text = "PICKUP PIN",
                             style = LoopType.EditorialTag,
                             color = InkMuted
                         )
@@ -231,7 +231,7 @@ fun BookingScreen(
                         modifier = Modifier.testTag("booking_done_button")
                     ) {
                         Text(
-                            text = "Back to Catalog",
+                            text = "Back to Browse",
                             style = LoopType.BodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = InkSecondary
                         )

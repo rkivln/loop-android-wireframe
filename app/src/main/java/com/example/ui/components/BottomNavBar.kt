@@ -91,11 +91,11 @@ enum class LoopTab(
     val filledIcon: ImageVector,
     val testTag: String
 ) {
-    CATALOG("Catalog", Icons.Outlined.Home, Icons.Filled.Home, "nav_catalog"),
-    OBJECTS("Objects", Icons.Outlined.Explore, Icons.Filled.Explore, "nav_objects"),
+    CATALOG("Home", Icons.Outlined.Home, Icons.Filled.Home, "nav_catalog"),
+    OBJECTS("Browse", Icons.Outlined.Explore, Icons.Filled.Explore, "nav_objects"),
     HOUSES("Houses", Icons.Outlined.Apartment, Icons.Filled.Apartment, "nav_houses"),
-    PUBLISH("Publish", Icons.Outlined.AddCircleOutline, Icons.Filled.AddCircleOutline, "nav_publish"),
-    STUDIO("Studio", Icons.AutoMirrored.Outlined.Chat, Icons.AutoMirrored.Filled.Chat, "nav_studio"),
+    PUBLISH("Post", Icons.Outlined.AddCircleOutline, Icons.Filled.AddCircleOutline, "nav_publish"),
+    STUDIO("Messages", Icons.AutoMirrored.Outlined.Chat, Icons.AutoMirrored.Filled.Chat, "nav_studio"),
     PROFILE("Profile", Icons.Outlined.Person, Icons.Filled.Person, "nav_profile")
 }
 

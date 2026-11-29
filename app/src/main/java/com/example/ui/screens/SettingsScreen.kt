@@ -1,11 +1,7 @@
 package com.example.ui.screens
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,7 +42,6 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
@@ -104,7 +99,6 @@ import com.example.ui.components.EditorialTopBar
 import com.example.ui.components.GitHubRepoConfigDialog
 import com.example.ui.components.UserAvatar
 import com.example.ui.components.chat.DisappearingTimerSheet
-import com.example.ui.components.chat.MyEncryptionKeyDialog
 import com.example.update.AppUpdateCoordinator
 import com.example.update.AppUpdateUiState
 import com.example.update.UpdatePreferencesStore
@@ -154,14 +148,12 @@ fun SettingsScreen(
     val myCommunityPosts by RentalRepository.myCommunityPostsFlow.collectAsStateWithLifecycle()
     val savedItems by RentalRepository.savedItemsFlow.collectAsStateWithLifecycle()
     val userActivities by RentalRepository.userActivityFlow.collectAsStateWithLifecycle()
-    val ownFingerprint by RentalRepository.ownE2eeFingerprintFlow.collectAsStateWithLifecycle()
 
     var activeSubScreen by remember(initialOpenMyPosts) {
         mutableStateOf(if (initialOpenMyPosts) SettingsSubScreen.MY_POSTS else SettingsSubScreen.HOME)
     }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showRepoConfigDialog by remember { mutableStateOf(false) }
-    var showOwnKeyDialog by remember { mutableStateOf(false) }
     var showDefaultDisappearingDialog by remember { mutableStateOf(false) }
     var pendingDeleteItemId by remember { mutableStateOf<String?>(null) }
     var pendingDeletePostId by remember { mutableStateOf<String?>(null) }
@@ -398,7 +390,7 @@ fun SettingsScreen(
                             SettingsNavRow(
                                 icon = Icons.Default.Inventory2,
                                 title = "My Posts",
-                                subtitle = "Manage published gear & community requests",
+                                subtitle = "Manage your listings & community posts",
                                 badgeText = "${myPublishedItems.size + myCommunityPosts.size}",
                                 onClick = { activeSubScreen = SettingsSubScreen.MY_POSTS },
                                 testTag = "settings_my_posts_row"
@@ -407,7 +399,7 @@ fun SettingsScreen(
                             SettingsNavRow(
                                 icon = Icons.Default.Bookmark,
                                 title = "Saved Posts",
-                                subtitle = "Bookmarked items ready to reserve",
+                                subtitle = "Saved items ready to book",
                                 badgeText = "${savedItems.size}",
                                 onClick = { activeSubScreen = SettingsSubScreen.SAVED_POSTS },
                                 testTag = "settings_saved_posts_row"
@@ -549,7 +541,7 @@ fun SettingsScreen(
                             SettingsSwitchRow(
                                 icon = Icons.Default.FavoriteBorder,
                                 title = "Likes and interactions",
-                                subtitle = "Saves on your pieces and community RSVPs",
+                                subtitle = "Saves on your items and community event RSVPs",
                                 checked = settings.notifications.likesAndInteractions,
                                 enabled = pushEffective,
                                 onCheckedChange = { checked ->
@@ -611,9 +603,9 @@ fun SettingsScreen(
                         }
                     }
 
-                    // 2B. CHAT & END-TO-END PRIVACY
+                    // 2B. CHAT & PRIVACY
                     item {
-                        SettingsGroupHeader("CHAT & END-TO-END PRIVACY")
+                        SettingsGroupHeader("CHAT & PRIVACY")
                         Spacer(modifier = Modifier.height(8.dp))
                         Column(
                             modifier = Modifier
@@ -622,19 +614,6 @@ fun SettingsScreen(
                                 .background(PaperPureWhite)
                                 .border(1.dp, PaperBorderSubtle, RoundedCornerShape(22.dp))
                         ) {
-                            SettingsNavRow(
-                                icon = Icons.Default.Key,
-                                title = "My encryption key",
-                                subtitle = if (ownFingerprint.isNotBlank()) {
-                                    "Fingerprint: $ownFingerprint"
-                                } else {
-                                    "Syncing P-256 ECDH device key..."
-                                },
-                                badgeText = "E2EE",
-                                onClick = { showOwnKeyDialog = true },
-                                testTag = "settings_chat_e2ee_key_row"
-                            )
-                            SettingsDivider()
                             SettingsSwitchRow(
                                 icon = Icons.Default.DoneAll,
                                 title = "Read receipts",
@@ -991,7 +970,7 @@ fun SettingsScreen(
             },
             text = {
                 Text(
-                    text = "Your published listings, saved pieces, and preferences remain synced safely to your account.",
+                    text = "Your listings, saved items, and preferences remain synced safely to your account.",
                     style = LoopType.BodyMedium
                 )
             },
@@ -1025,7 +1004,7 @@ fun SettingsScreen(
             titleContentColor = InkCharcoal,
             textContentColor = InkSecondary,
             title = { Text("Delete this listing?", style = LoopType.HeadlineMedium.copy(fontSize = 18.sp)) },
-            text = { Text("This piece will be removed from the marketplace catalog.", style = LoopType.BodyMedium) },
+            text = { Text("This item will be removed from listings.", style = LoopType.BodyMedium) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -1107,22 +1086,10 @@ fun SettingsScreen(
             )
         }
 
-        if (showOwnKeyDialog) {
-            MyEncryptionKeyDialog(
-                ownFingerprint = ownFingerprint,
-                onCopyFingerprint = { fp ->
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("Loop E2EE Key Fingerprint", fp))
-                    Toast.makeText(context, "Encryption fingerprint copied", Toast.LENGTH_SHORT).show()
-                },
-                onDismiss = { showOwnKeyDialog = false }
-            )
-        }
-
         if (showDefaultDisappearingDialog) {
             DisappearingTimerSheet(
                 title = "Default Disappearing Timer",
-                subtitle = "Applied automatically when starting new Studio Dispatch conversations.",
+                subtitle = "Applied automatically when starting new conversations.",
                 selectedSeconds = settings.chatPrivacy.defaultDisappearingSeconds,
                 onSelectTimer = { timer ->
                     RentalRepository.updateUserSettings(

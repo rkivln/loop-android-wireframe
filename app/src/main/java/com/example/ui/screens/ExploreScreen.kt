@@ -168,7 +168,7 @@ fun ExploreScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "The Catalog",
+                        text = "Browse",
                         style = LoopType.HeroDisplayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Normal),
                         color = InkCharcoal
                     )
@@ -176,9 +176,9 @@ fun ExploreScreen(
                     val activeCount = catalogFilterState.activeFilterCount
                     Text(
                         text = if (activeCount > 0) {
-                            "${filteredItems.size} ${if (filteredItems.size == 1) "piece" else "pieces"} · ${catalogFilterState.sortOption.label}"
+                            "${filteredItems.size} ${if (filteredItems.size == 1) "item" else "items"} · ${catalogFilterState.sortOption.label}"
                         } else {
-                            "${filteredItems.size} ${if (filteredItems.size == 1) "piece" else "pieces"} available"
+                            "${filteredItems.size} ${if (filteredItems.size == 1) "item" else "items"} available"
                         },
                         style = LoopType.BodySmall,
                         color = InkSecondary,
@@ -212,7 +212,7 @@ fun ExploreScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
-                                contentDescription = "Filter and sort catalog",
+                                contentDescription = "Filter and sort items",
                                 tint = if (hasActiveFilters) InkWhite else InkCharcoal,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -362,7 +362,7 @@ fun ExploreScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "All Pieces",
+                    text = "All Items",
                     style = LoopType.Metadata.copy(
                         fontSize = 12.sp,
                         fontWeight = if (isAll) FontWeight.Bold else FontWeight.Medium
@@ -487,33 +487,33 @@ fun ExploreScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             if (allItems.isEmpty()) {
                                 Text(
-                                    text = "No pieces listed yet",
+                                    text = "No items posted yet",
                                     style = LoopType.HeadlineMedium,
                                     color = InkCharcoal,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Publish the first item with your own photos to start the community marketplace.",
+                                    text = "Post the first item with your photos to get your neighborhood started.",
                                     style = LoopType.BodySmall,
                                     color = InkSecondary,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 PrimaryCTA(
-                                    text = "Publish Piece",
+                                    text = "Post an Item",
                                     onClick = onPublishClick,
                                     testTag = "empty_catalog_publish_button"
                                 )
                             } else {
                                 Text(
-                                    text = "No objects match your filter",
+                                    text = "No items match your filter",
                                     style = LoopType.HeadlineMedium,
                                     color = InkCharcoal
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Try clearing your search or choosing another department.",
+                                    text = "Try clearing your search or choosing another category.",
                                     style = LoopType.BodySmall,
                                     color = InkSecondary,
                                     textAlign = TextAlign.Center
@@ -523,7 +523,7 @@ fun ExploreScreen(
                                     onClick = { RentalRepository.resetCatalogFilters() },
                                     modifier = Modifier.testTag("reset_catalog_filters_button")
                                 ) {
-                                    Text("Reset Catalog Filters", color = InkCharcoal)
+                                    Text("Reset Filters", color = InkCharcoal)
                                 }
                             }
                         }
@@ -643,13 +643,13 @@ private fun ExploreFilterModalSheet(
             ) {
                 Column {
                     Text(
-                        text = "CURATE & SORT",
+                        text = "FILTER & SORT",
                         style = LoopType.EditorialTag,
                         color = AccentForestGreen
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Refine Catalog",
+                        text = "Filter & Sort",
                         style = LoopType.HeroDisplay.copy(fontSize = 22.sp),
                         color = InkCharcoal
                     )
@@ -878,7 +878,7 @@ private fun ExploreFilterModalSheet(
 
                 Box(modifier = Modifier.weight(1.4f)) {
                     PrimaryCTA(
-                        text = "Show $filteredCount ${if (filteredCount == 1) "Piece" else "Pieces"}",
+                        text = "Show $filteredCount ${if (filteredCount == 1) "Item" else "Items"}",
                         onClick = onDismiss,
                         testTag = "filter_apply_button"
                     )

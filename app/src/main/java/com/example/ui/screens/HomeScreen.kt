@@ -231,7 +231,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,
-                                contentDescription = "Search Catalog",
+                                contentDescription = "Search items",
                                 tint = InkCharcoal,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -413,7 +413,7 @@ fun HomeScreen(
                             Text(
                                 text = featuredItem.title,
                                 style = LoopType.HeroDisplay.copy(fontSize = 24.sp, lineHeight = 29.sp),
-                                color = InkWhite,
+                                color = Color.White,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -426,7 +426,7 @@ fun HomeScreen(
                             Text(
                                 text = hostSubline,
                                 style = LoopType.BodySmall.copy(fontSize = 12.5.sp),
-                                color = InkWhite.copy(alpha = 0.9f),
+                                color = Color.White.copy(alpha = 0.9f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -486,25 +486,25 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "LIVE COMMUNITY CATALOG",
+                            text = "NEARBY LISTINGS",
                             style = LoopType.EditorialTag.copy(fontSize = 10.sp),
                             color = AccentForestGreen
                         )
                         Text(
-                            text = "No pieces published yet",
+                            text = "No items posted yet",
                             style = LoopType.HeroDisplay.copy(fontSize = 23.sp, lineHeight = 28.sp),
                             color = InkCharcoal,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "Upload your own photos and publish items to share with your local community in real time.",
+                            text = "Add your photos and post items to rent or share with neighbors nearby.",
                             style = LoopType.BodySmall,
                             color = InkSecondary,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         PrimaryCTA(
-                            text = "Publish Piece",
+                            text = "Post an Item",
                             onClick = onPublishClick,
                             testTag = "home_empty_publish_button"
                         )
@@ -512,11 +512,11 @@ fun HomeScreen(
                 }
             }
 
-            // Curated Departments
+            // Categories
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionLabel(
-                        title = "Curated Departments",
+                        title = "Categories",
                         actionText = "View All",
                         onActionClick = { onNavigateToObjects(null) }
                     )
@@ -642,7 +642,7 @@ fun HomeScreen(
                 // Objects in Circulation Section Header
                 item {
                     SectionLabel(
-                        title = "Objects in Circulation",
+                        title = "Available Nearby",
                         actionText = "Explore",
                         onActionClick = { onNavigateToObjects(null) }
                     )
@@ -666,6 +666,7 @@ fun HomeScreen(
         if (showEventsSheet) {
             CommunityPhotowalksSheet(
                 highlightedPostId = highlightedCommunityPostId,
+                bottomBarPadding = bottomBarPadding,
                 onDismiss = {
                     showEventsSheet = false
                     highlightedCommunityPostId = null

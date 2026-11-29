@@ -428,7 +428,10 @@ fun BookingsModalSheet(
                                                 Button(
                                                     onClick = { pinDialogBooking = booking },
                                                     enabled = !isBusy,
-                                                    colors = ButtonDefaults.buttonColors(containerColor = InkCharcoal),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = InkCharcoal,
+                                                        contentColor = InkWhite
+                                                    ),
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .heightIn(min = 48.dp)
@@ -448,6 +451,7 @@ fun BookingsModalSheet(
                                                         }
                                                     },
                                                     enabled = !isBusy,
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = InkCharcoal),
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .heightIn(min = 48.dp)
@@ -462,6 +466,7 @@ fun BookingsModalSheet(
                                                         onDismiss()
                                                         onMessageCounterparty(booking)
                                                     },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = InkCharcoal),
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .heightIn(min = 48.dp)
@@ -487,6 +492,7 @@ fun BookingsModalSheet(
                                                         }
                                                     },
                                                     enabled = !isBusy,
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = InkCharcoal),
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .heightIn(min = 48.dp)
@@ -508,7 +514,10 @@ fun BookingsModalSheet(
                                                         }
                                                     },
                                                     enabled = !isBusy,
-                                                    colors = ButtonDefaults.buttonColors(containerColor = AccentForestGreen),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = AccentForestGreen,
+                                                        contentColor = InkWhite
+                                                    ),
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .heightIn(min = 48.dp)
@@ -521,6 +530,7 @@ fun BookingsModalSheet(
                                                         onDismiss()
                                                         onMessageCounterparty(booking)
                                                     },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = InkCharcoal),
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .heightIn(min = 48.dp)
@@ -534,6 +544,7 @@ fun BookingsModalSheet(
                                                         onDismiss()
                                                         onMessageCounterparty(booking)
                                                     },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = InkCharcoal),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .heightIn(min = 48.dp)
@@ -544,7 +555,10 @@ fun BookingsModalSheet(
                                             isCompletedStatus && !isHost && !booking.isReviewed -> {
                                                 Button(
                                                     onClick = { reviewDialogBooking = booking },
-                                                    colors = ButtonDefaults.buttonColors(containerColor = InkCharcoal),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = InkCharcoal,
+                                                        contentColor = InkWhite
+                                                    ),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .heightIn(min = 48.dp)

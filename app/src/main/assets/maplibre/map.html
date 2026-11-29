@@ -115,11 +115,16 @@
 
 <script>
     let map = null;
+    let isMapLoaded = false;
     let markers = [];
     let currentPins = [];
     let selectedPinId = null;
     let userLocation = null;
+    let userLocationAutoCenter = true;
+    let showUserMarkerDot = true;
     let userMarker = null;
+    let pendingFlyTo = null;
+    let desiredStyleKey = 'vector';
 
     // Neutral global overview until live GPS coordinates are provided
     const INITIAL_CENTER = [0.0, 20.0];
@@ -156,9 +161,13 @@
         }
 
         try {
+            const initialStyle = desiredStyleKey === 'osm'
+                ? osmRasterStyle
+                : 'https://tiles.openfreemap.org/styles/liberty';
+            currentStyleKey = desiredStyleKey;
             map = new maplibregl.Map({
                 container: 'map',
-                style: 'https://tiles.openfreemap.org/styles/liberty',
+                style: initialStyle,
                 center: INITIAL_CENTER,
                 zoom: INITIAL_ZOOM,
                 pitch: 0,
@@ -167,6 +176,7 @@
             });
         } catch (e) {
             console.warn('Fallback to OSM raster style:', e);
+            currentStyleKey = 'osm';
             map = new maplibregl.Map({
                 container: 'map',
                 style: osmRasterStyle,
@@ -179,6 +189,7 @@
         map.on('error', function(e) {
             if (e && e.error && e.error.message && e.error.message.includes('style')) {
                 console.warn('Switching style due to error:', e.error);
+                currentStyleKey = 'osm';
                 map.setStyle(osmRasterStyle);
             }
         });
@@ -190,12 +201,19 @@
         });
 
         map.on('load', function() {
+            isMapLoaded = true;
             if (userLocation) {
-                applyUserLocation(userLocation.lat, userLocation.lng, true);
+                applyUserLocation(userLocation.lat, userLocation.lng, userLocationAutoCenter);
             }
 
             if (currentPins && currentPins.length > 0) {
                 renderMarkers(currentPins);
+            }
+
+            if (pendingFlyTo) {
+                const target = pendingFlyTo;
+                pendingFlyTo = null;
+                window.flyToCoords(target.lat, target.lng, target.zoom);
             }
 
             if (window.AndroidBridge && window.AndroidBridge.onMapReady) {
@@ -272,27 +290,33 @@
         }
     }
 
-    function applyUserLocation(lat, lng, autoCenter) {
+    function applyUserLocation(lat, lng, autoCenter, showDot) {
         userLocation = { lat: lat, lng: lng };
-        if (!map) return;
+        userLocationAutoCenter = autoCenter !== false;
+        showUserMarkerDot = showDot !== false;
+        if (!map || !isMapLoaded) return;
 
-        if (!userMarker) {
-            const el = document.createElement('div');
-            el.className = 'user-gps-dot';
-            userMarker = new maplibregl.Marker({ element: el })
-                .setLngLat([lng, lat])
-                .addTo(map);
-        } else {
-            userMarker.setLngLat([lng, lat]);
+        if (showUserMarkerDot) {
+            if (!userMarker) {
+                const el = document.createElement('div');
+                el.className = 'user-gps-dot';
+                userMarker = new maplibregl.Marker({ element: el })
+                    .setLngLat([lng, lat])
+                    .addTo(map);
+            } else {
+                userMarker.setLngLat([lng, lat]);
+            }
+            drawWalkableRadius(lng, lat, 0.5);
+        } else if (userMarker) {
+            userMarker.remove();
+            userMarker = null;
         }
 
-        drawWalkableRadius(lng, lat, 0.5);
-
-        if (autoCenter !== false) {
+        if (userLocationAutoCenter) {
             map.flyTo({
                 center: [lng, lat],
-                zoom: 14.8,
-                pitch: 15,
+                zoom: showUserMarkerDot ? 14.8 : 13.8,
+                pitch: showUserMarkerDot ? 15 : 0,
                 essential: true,
                 speed: 1.4
             });
@@ -387,8 +411,8 @@
         }
     };
 
-    window.setUserLocation = function(lat, lng, autoCenter) {
-        applyUserLocation(lat, lng, autoCenter);
+    window.setUserLocation = function(lat, lng, autoCenter, showDot) {
+        applyUserLocation(lat, lng, autoCenter, showDot);
     };
 
     window.selectPin = function(pinId) {
@@ -410,21 +434,24 @@
     };
 
     window.flyToCoords = function(lat, lng, zoom) {
-        if (map) {
-            map.flyTo({
-                center: [lng, lat],
-                zoom: zoom || 15.2,
-                essential: true,
-                speed: 1.4
-            });
+        if (!map || !isMapLoaded) {
+            pendingFlyTo = { lat: lat, lng: lng, zoom: zoom || 15.2 };
+            return;
         }
+        map.flyTo({
+            center: [lng, lat],
+            zoom: zoom || 15.2,
+            essential: true,
+            speed: 1.4
+        });
     };
 
     let currentStyleKey = 'vector';
 
     window.setMapStyle = function(styleKey) {
-        if (!map) return;
         const normalized = styleKey === 'osm' ? 'osm' : 'vector';
+        desiredStyleKey = normalized;
+        if (!map || !isMapLoaded) return;
         if (normalized === currentStyleKey) return;
         currentStyleKey = normalized;
         try {

@@ -34,12 +34,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AccentYellow
 import com.example.ui.theme.InkBlack
+import com.example.ui.theme.InkCharcoal
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LightInkCharcoal
 import com.example.ui.theme.LoopType
 import com.example.ui.theme.ParchmentBg
 import com.example.ui.theme.ParchmentBorder
@@ -106,13 +110,14 @@ fun SmartKitBundler(
                             Text(
                                 text = "BUNDLE 15% OFF",
                                 style = LoopType.CaptionTechnical,
-                                color = InkBlack
+                                color = LightInkCharcoal
                             )
                         }
                     }
                     Text(
                         text = "Compatible Add-ons for $baseItemTitle",
-                        style = LoopType.H3
+                        style = LoopType.H3,
+                        color = InkCharcoal
                     )
                 }
 
@@ -144,7 +149,8 @@ fun SmartKitBundler(
                             val newTotal = accessories.filter { selectedMap[it.id] == true }.sumOf { it.pricePerDay }
                             onBundlePriceChanged(newTotal)
                         }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .testTag("smart_kit_addon_${item.id}"),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -155,7 +161,7 @@ fun SmartKitBundler(
                         Icon(
                             imageVector = item.icon,
                             contentDescription = null,
-                            tint = InkBlack,
+                            tint = InkCharcoal,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -163,7 +169,8 @@ fun SmartKitBundler(
                             Text(
                                 text = item.title,
                                 style = LoopType.BodyMedium,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = InkCharcoal
                             )
                             Text(
                                 text = item.note,
@@ -191,8 +198,8 @@ fun SmartKitBundler(
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
+                                    contentDescription = "Selected",
+                                    tint = InkWhite,
                                     modifier = Modifier.size(13.dp)
                                 )
                             } else {

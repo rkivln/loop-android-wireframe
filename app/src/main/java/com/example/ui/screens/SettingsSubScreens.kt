@@ -136,7 +136,7 @@ fun MyPostsSubScreen(
         ) {
             listOf(
                 0 to "All (${myItems.size + myCommunityPosts.size})",
-                1 to "Published Gear (${myItems.size})",
+                1 to "Posted Items (${myItems.size})",
                 2 to "Community (${myCommunityPosts.size})"
             ).forEach { (idx, label) ->
                 val selected = selectedFilter == idx
@@ -168,7 +168,7 @@ fun MyPostsSubScreen(
                 icon = Icons.Default.CameraAlt,
                 title = "No posts published yet",
                 subtitle = "Listings you publish and neighborhood community posts will appear here for easy management.",
-                actionText = "Publish a Piece",
+                actionText = "Post an Item",
                 onAction = onCreateListing
             )
         } else {
@@ -707,7 +707,7 @@ fun ProfileVisibilitySubScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Choose who can discover your creator profile, activity highlights, and hosted pieces.",
+                text = "Choose who can discover your profile, activity highlights, and posted items.",
                 style = LoopType.BodyMedium,
                 color = InkSecondary
             )
@@ -748,7 +748,7 @@ fun BlockedUsersSubScreen(
             SettingsEmptyStateCard(
                 icon = Icons.Default.Security,
                 title = "No blocked accounts",
-                subtitle = "You can block a member anytime from a chat thread or listing page. Blocked users' pieces, posts, and chats are hidden from your feeds."
+                subtitle = "You can block a member anytime from a chat thread or listing page. Blocked users' items, posts, and chats are hidden from your feeds."
             )
         } else {
             LazyColumn(
@@ -842,7 +842,7 @@ fun LocationSharingSubScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Control how your location is attached when publishing pieces or community initiatives.",
+                text = "Control how your location is attached when posting items or community events.",
                 style = LoopType.BodyMedium,
                 color = InkSecondary
             )
@@ -897,11 +897,11 @@ fun PrivacyPolicySubScreen(
             )
             PolicySectionCard(
                 title = "4. Blocking & User Safety",
-                body = "Blocking a member immediately hides their catalog pieces, neighborhood posts, map pins, and conversation threads from your feeds. You can review or unblock accounts at any time."
+                body = "Blocking a member immediately hides their listings, neighborhood posts, map pins, and conversation threads from your feeds. You can review or unblock accounts at any time."
             )
             PolicySectionCard(
-                title = "5. End-to-End Encrypted Chats",
-                body = "Studio Dispatch messages, shared photos, and pickup location pins are encrypted on-device with P-256 ECDH + AES-256-GCM before leaving your phone. Your private key stays protected inside Android Keystore, and you can verify 60-digit Safety Numbers, configure disappearing timers, or mask notification previews anytime."
+                title = "5. Private & Safe Messaging",
+                body = "Your chats and shared pickup locations stay private. You can turn on disappearing messages, hide message previews in notifications, mute threads, or block anyone anytime."
             )
         }
     }
