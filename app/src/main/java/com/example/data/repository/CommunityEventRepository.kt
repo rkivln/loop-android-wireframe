@@ -64,11 +64,8 @@ class CommunityEventRepository(
         syncJob = repositoryScope.launch {
             try {
                 firestoreService.listenToCommunityPosts().collect { cloudPosts ->
-                    eventDao.clearEvents()
-                    if (cloudPosts.isNotEmpty()) {
-                        val entities = cloudPosts.map { it.toEntity(isSynced = true) }
-                        eventDao.insertEvents(entities)
-                    }
+                    val entities = cloudPosts.map { it.toEntity(isSynced = true) }
+                    eventDao.replaceAllEvents(entities)
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -9,6 +9,10 @@ import com.example.crypto.DecryptedChatPayload
 import com.example.crypto.SafetyNumberInfo
 import com.example.data.firebase.FirestoreBooking
 import com.example.data.firebase.FirestoreService
+import com.example.data.local.AppDatabase
+import com.example.data.local.toCachedEntity
+import com.example.data.local.toDomain
+import com.example.data.local.toEntity
 import com.example.data.models.AppearanceMode
 import com.example.data.models.BlockedUserEntry
 import com.example.data.models.ChatConversation
@@ -42,6 +46,7 @@ import com.example.notifications.LoopNotificationManager
 import com.example.notifications.NotificationCheckpointStore
 import com.example.notifications.NotificationDeltaEvaluator
 import com.example.notifications.NotificationSyncWorker
+import com.example.ui.components.ImageCachePipeline
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -58,8 +63,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class SyncAlert(
     val id: Long = System.nanoTime(),
@@ -117,6 +125,8 @@ object RentalRepository {
     private var messageListenerJob: Job? = null
     private val memberProfileCache = java.util.concurrent.ConcurrentHashMap<String, UserProfile>()
     private val memberAvatarFetchInFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val memberFetchSemaphore = Semaphore(permits = 3)
+    private var secondaryPrefetchJob: Job? = null
 
     data class MemberAvatarInfo(
         val avatarUrl: String? = null,
@@ -144,7 +154,9 @@ object RentalRepository {
             .forEach { memberUid ->
                 repositoryScope.launch {
                     try {
-                        fetchMemberProfile(memberUid)
+                        memberFetchSemaphore.withPermit {
+                            fetchMemberProfile(memberUid)
+                        }
                     } finally {
                         memberAvatarFetchInFlight.remove(memberUid)
                     }
@@ -224,14 +236,14 @@ object RentalRepository {
 
     val savedItemsFlow: StateFlow<List<RentalItem>> = itemsFlow
         .map { all -> all.filter { it.isFavorite } }
-        .stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val myPublishedItemsFlow: StateFlow<List<RentalItem>> = combine(
         itemsFlow,
         _userProfileFlow
     ) { all, profile ->
         if (profile.uid.isBlank()) emptyList() else all.filter { it.owner.id == profile.uid }
-    }.stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -268,7 +280,7 @@ object RentalRepository {
             CatalogSortOption.PRICE_LOW_TO_HIGH -> filtered.sortedBy { it.pricePerDay }
             CatalogSortOption.PRICE_HIGH_TO_LOW -> filtered.sortedByDescending { it.pricePerDay }
         }
-    }.stateIn(repositoryScope, SharingStarted.Eagerly, items)
+    }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), items)
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
@@ -372,7 +384,7 @@ object RentalRepository {
     ) { rawPosts, profile ->
         val blockedIds = profile.settings.blockedUserIds
         rawPosts.filter { it.authorId !in blockedIds }
-    }.stateIn(repositoryScope, SharingStarted.Eagerly, initialCommunityPosts)
+    }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val rsvpIdsFlow: StateFlow<Set<String>> = combine(
         _rawCommunityPostsFlow,
@@ -383,14 +395,14 @@ object RentalRepository {
         } else {
             posts.filter { profile.uid in it.attendeeIds }.map { it.id }.toSet()
         }
-    }.stateIn(repositoryScope, SharingStarted.Eagerly, emptySet())
+    }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptySet())
 
     val myCommunityPostsFlow: StateFlow<List<UserCommunityPost>> = combine(
         userCommunityPostsFlow,
         _userProfileFlow
     ) { posts, profile ->
         if (profile.uid.isBlank()) emptyList() else posts.filter { it.authorId == profile.uid }
-    }.stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val userActivityFlow: StateFlow<List<UserActivityItem>> = combine(
         bookingsFlow,
@@ -454,7 +466,7 @@ object RentalRepository {
             )
         }
         bookingActivities + itemActivities + postActivities
-    }.stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val discoveryPinsFlow: StateFlow<List<DiscoveryPinItem>> by lazy {
         combine(
@@ -561,7 +573,7 @@ object RentalRepository {
             }
         }
             itemPins + housePins + postPins
-        }.stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
+        }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
     }
 
     private val _syncErrorFlow = MutableStateFlow<String?>(null)
@@ -620,7 +632,7 @@ object RentalRepository {
                 null
             }
         }
-    }.stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(repositoryScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     private const val LEGACY_RESET_VERSION = 3
 
@@ -628,7 +640,8 @@ object RentalRepository {
         val currentUser = Firebase.auth.currentUser ?: return
         if (activeSessionUid == uid && syncJobs.any { it.isActive }) return
 
-        clearSession()
+        val switchedAccount = activeSessionUid != null && activeSessionUid != uid
+        clearSession(clearPersistentCache = switchedAccount)
         val appContext = context.applicationContext
         sessionAppContext = appContext
         activeSessionUid = uid
@@ -639,354 +652,448 @@ object RentalRepository {
         _isBookingsLoadingFlow.value = true
         _isConversationsLoadingFlow.value = true
 
-        ThemePreferencesStore.ensureNotificationChannel(appContext)
-        NotificationSyncWorker.schedulePeriodic(appContext)
-
+        val db = AppDatabase.getInstance(appContext)
+        val catalogDao = db.cachedCatalogDao()
+        val profileDao = db.userProfileDao()
         val service = FirestoreService.getInstance(appContext)
         firestoreService = service
         val cRepo = CommunityEventRepository.getInstance(appContext)
         communityRepo = cRepo
 
+        val profileLoadedFromCloud = AtomicBoolean(false)
+        val itemsLoadedFromCloud = AtomicBoolean(false)
+        val bookingsLoaded = AtomicBoolean(false)
+        val convsLoaded = AtomicBoolean(false)
+        val communityLoaded = AtomicBoolean(false)
+
+        // 0. Fast Room hydration so cached Home listings and profile appear on the first frame
         syncJobs += repositoryScope.launch {
-            cRepo.clearLocalCache()
-
-            val identityKeyPair = ChatKeyVault.getOrCreateIdentityKeyPair(appContext, uid)
-            _ownE2eeFingerprintFlow.value = identityKeyPair.fingerprint
-
-            val existingDoc = try {
-                service.firestore.collection("users").document(uid).get().await()
-            } catch (_: Exception) {
-                null
+            runCatching {
+                val cachedProfile = profileDao.getByUidOnce(uid)?.toDomain()
+                if (cachedProfile != null && !profileLoadedFromCloud.get()) {
+                    _userProfileFlow.value = cachedProfile
+                    cacheMemberAvatar(cachedProfile)
+                    _isProfileLoadingFlow.value = false
+                }
             }
-
-            val currentVersion = existingDoc?.getLong("legacyResetVersion")?.toInt() ?: 0
-
-            val needsFullReset = existingDoc == null ||
-                !existingDoc.exists() ||
-                currentVersion < LEGACY_RESET_VERSION
-
-            val authPhotoUrl = currentUser.photoUrl?.toString()?.trim()?.takeIf { it.isNotBlank() }?.take(500)
-
-            if (needsFullReset) {
-                service.purgeAllItemsAndCommunityPosts()
-                cRepo.clearLocalCache()
-                _rawItemsFlow.value = emptyList()
-                _rawCommunityPostsFlow.value = emptyList()
-
-                val preservedSettings = if (existingDoc != null && existingDoc.exists()) {
-                    UserSettings(
-                        appearanceMode = AppearanceMode.fromNameOrDefault(existingDoc.getString("appearanceMode")),
-                        profileVisibility = ProfileVisibility.fromNameOrDefault(existingDoc.getString("profileVisibility")),
-                        locationSharing = LocationSharingPreference.fromNameOrDefault(existingDoc.getString("locationSharing")),
-                        chatPrivacy = ChatPrivacySettings(
-                            sendReadReceipts = existingDoc.getBoolean("sendReadReceipts") ?: true,
-                            showTypingStatus = existingDoc.getBoolean("showTypingStatus") ?: true,
-                            defaultDisappearingSeconds = existingDoc.getLong("defaultDisappearingSeconds") ?: 0L,
-                            hideNotificationPreviews = existingDoc.getBoolean("hideNotificationPreviews") ?: false
-                        )
-                    )
-                } else {
-                    UserSettings()
-                }
-
-                val resetProfile = UserProfile(
-                    uid = uid,
-                    displayName = currentUser.displayName?.takeIf { it.isNotBlank() }
-                        ?: existingDoc?.getString("displayName").orEmpty(),
-                    email = currentUser.email?.takeIf { it.isNotBlank() }
-                        ?: existingDoc?.getString("email").orEmpty(),
-                    phone = "",
-                    bio = "",
-                    location = "",
-                    avatarPresetIndex = existingDoc?.getLong("avatarPresetIndex")?.toInt() ?: 0,
-                    customAvatarUri = existingDoc?.getString("customAvatarUri") ?: authPhotoUrl,
-                    rating = 0f,
-                    reviewCount = 0,
-                    rentalsCompleted = 0,
-                    listingsCount = 0,
-                    earnedAmount = 0,
-                    isVerified = false,
-                    memberSince = "",
-                    badges = emptyList(),
-                    favoriteItemIds = emptyList(),
-                    legacyResetVersion = LEGACY_RESET_VERSION,
-                    e2eePublicKey = identityKeyPair.publicKeyBase64,
-                    e2eeKeyFingerprint = identityKeyPair.fingerprint,
-                    settings = preservedSettings
-                )
-                _userProfileFlow.value = resetProfile
-                cacheMemberAvatar(resetProfile)
-                service.saveUserProfile(resetProfile)
-            } else {
-                val remotePub = existingDoc?.getString("e2eePublicKey").orEmpty()
-                if (remotePub != identityKeyPair.publicKeyBase64) {
-                    service.updateE2eePublicKey(
-                        publicKeyBase64 = identityKeyPair.publicKeyBase64,
-                        fingerprint = identityKeyPair.fingerprint
+            runCatching {
+                val cachedItems = catalogDao.getAllOnce().map { it.toDomain() }
+                if (cachedItems.isNotEmpty() && !itemsLoadedFromCloud.get()) {
+                    _rawItemsFlow.value = cachedItems
+                    _isCatalogLoadingFlow.value = false
+                    ImageCachePipeline.prefetchCatalogImages(
+                        context = appContext,
+                        items = cachedItems,
+                        maxItems = 3,
+                        startIndex = 0
                     )
                 }
-                val remoteAvatar = existingDoc?.getString("customAvatarUri")
-                if (remoteAvatar == null && authPhotoUrl != null) {
-                    val currentRemote = service.getUserProfileOnce(uid).getOrNull()
-                    if (currentRemote != null) {
-                        service.saveUserProfile(currentRemote.copy(customAvatarUri = authPhotoUrl))
+            }
+        }
+
+        // 1. Highest priority: Home catalog real-time listener (never gated behind profile/FCM/legacy calls)
+        syncJobs += repositoryScope.launch {
+            try {
+                service.listenToItemsWithCacheMetadata().collect { (cloudItems, isFromCache) ->
+                    if (cloudItems.isEmpty() && isFromCache && _rawItemsFlow.value.isNotEmpty()) {
+                        return@collect
                     }
-                }
-            }
+                    itemsLoadedFromCloud.set(true)
+                    _isCatalogLoadingFlow.value = false
+                    _rawItemsFlow.value = cloudItems
 
-            cRepo.startAuthenticatedSync()
+                    // Warm top above-the-fold Home cards first, then remaining cards and owner avatars
+                    ImageCachePipeline.prefetchCatalogImages(
+                        context = appContext,
+                        items = cloudItems,
+                        maxItems = 3,
+                        startIndex = 0
+                    )
+                    secondaryPrefetchJob?.cancel()
+                    secondaryPrefetchJob = repositoryScope.launch {
+                        delay(200)
+                        ImageCachePipeline.prefetchCatalogImages(
+                            context = appContext,
+                            items = cloudItems,
+                            maxItems = 7,
+                            startIndex = 3
+                        )
+                        ensureMemberAvatarsLoaded(cloudItems.map { it.owner.id })
+                    }
 
-            var profileLoaded = false
-            var itemsLoaded = false
-            var bookingsLoaded = false
-            var convsLoaded = false
-            var communityLoaded = false
-
-            // Ensure device FCM token & topic subscriptions are synced after profile initializes
-            FcmTokenSyncHelper.syncTokenAndTopics(
-                context = appContext,
-                uid = uid,
-                preferences = _userProfileFlow.value.settings.notifications
-            )
-
-            // 1. User Profile real-time sync
-            syncJobs += repositoryScope.launch {
-                try {
-                    service.listenToUserProfile(uid).collect { cloudProfile ->
-                        profileLoaded = true
-                        _isProfileLoadingFlow.value = false
-                        val effectiveProfile = if (cloudProfile.e2eePublicKey != identityKeyPair.publicKeyBase64) {
-                            repositoryScope.launch {
-                                service.updateE2eePublicKey(
-                                    publicKeyBase64 = identityKeyPair.publicKeyBase64,
-                                    fingerprint = identityKeyPair.fingerprint
+                    if (!isFromCache || cloudItems.isNotEmpty()) {
+                        repositoryScope.launch {
+                            runCatching {
+                                catalogDao.replaceAll(
+                                    cloudItems.mapIndexed { idx, item -> item.toCachedEntity(sortOrder = idx) }
                                 )
                             }
-                            cloudProfile.copy(
-                                e2eePublicKey = identityKeyPair.publicKeyBase64,
-                                e2eeKeyFingerprint = identityKeyPair.fingerprint
-                            )
-                        } else {
-                            cloudProfile
                         }
-                        _userProfileFlow.value = effectiveProfile
-                        cacheMemberAvatar(effectiveProfile)
-                        ThemePreferencesStore.saveAppearanceMode(context, effectiveProfile.settings.appearanceMode)
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    _isProfileLoadingFlow.value = false
-                    Log.e(TAG, "Profile sync error: ${e.message}", e)
-                    emitSyncAlert("Profile sync error: ${e.localizedMessage}")
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _isCatalogLoadingFlow.value = false
+                Log.e(TAG, "Items sync error: ${e.message}", e)
+                emitSyncAlert("Catalog sync error: ${e.localizedMessage}")
             }
+        }
 
-            // 1b. Long-term Monthly Houses & Visit Requests sync
-            HouseRentalRepository.startSession(
-                uid = uid,
-                source = service.housesDataSource,
-                onError = { errMsg -> emitSyncAlert(errMsg) }
-            )
+        // 2. User Profile real-time listener (starts immediately in parallel)
+        syncJobs += repositoryScope.launch {
+            try {
+                service.listenToUserProfile(uid).collect { cloudProfile ->
+                    val isFirstCloudProfile = !profileLoadedFromCloud.getAndSet(true)
+                    _isProfileLoadingFlow.value = false
+                    val cachedKeys = ChatKeyVault.getCachedIdentityKeyPair(uid)
+                    val effectiveProfile = if (
+                        cachedKeys != null &&
+                        cloudProfile.e2eePublicKey != cachedKeys.publicKeyBase64
+                    ) {
+                        repositoryScope.launch {
+                            service.updateE2eePublicKey(
+                                publicKeyBase64 = cachedKeys.publicKeyBase64,
+                                fingerprint = cachedKeys.fingerprint
+                            )
+                        }
+                        cloudProfile.copy(
+                            e2eePublicKey = cachedKeys.publicKeyBase64,
+                            e2eeKeyFingerprint = cachedKeys.fingerprint
+                        )
+                    } else {
+                        cloudProfile
+                    }
+                    val previousAppearance = _userProfileFlow.value.settings.appearanceMode
+                    _userProfileFlow.value = effectiveProfile
+                    cacheMemberAvatar(effectiveProfile)
+                    repositoryScope.launch {
+                        runCatching { profileDao.upsert(effectiveProfile.toEntity()) }
+                        if (isFirstCloudProfile ||
+                            effectiveProfile.settings.appearanceMode != previousAppearance
+                        ) {
+                            ThemePreferencesStore.saveAppearanceMode(
+                                appContext,
+                                effectiveProfile.settings.appearanceMode
+                            )
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _isProfileLoadingFlow.value = false
+                Log.e(TAG, "Profile sync error: ${e.message}", e)
+                emitSyncAlert("Profile sync error: ${e.localizedMessage}")
+            }
+        }
 
-            // 2. Gear Listings real-time sync
-            syncJobs += repositoryScope.launch {
-                try {
-                    service.listenToItems().collect { cloudItems ->
-                        itemsLoaded = true
-                        _isCatalogLoadingFlow.value = false
-                        _rawItemsFlow.value = cloudItems
-                        ensureMemberAvatarsLoaded(cloudItems.map { it.owner.id })
-                        com.example.ui.components.ImageCachePipeline.prefetchCatalogImages(
-                            context = appContext,
-                            items = cloudItems
+        // 3. Community Posts / Events sync (Room + Firestore, preserves local Room cache across launches)
+        cRepo.startAuthenticatedSync()
+        syncJobs += repositoryScope.launch {
+            try {
+                cRepo.allEvents.collect { events ->
+                    communityLoaded.set(true)
+                    _rawCommunityPostsFlow.value = events
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                communityLoaded.set(true)
+                Log.e(TAG, "Community sync error: ${e.message}", e)
+            }
+        }
+
+        // 4. Long-term Monthly Houses & Visit Requests sync
+        HouseRentalRepository.startSession(
+            uid = uid,
+            source = service.housesDataSource,
+            onError = { errMsg -> emitSyncAlert(errMsg) }
+        )
+
+        // 5. Concurrent startup checks: notification channel, WorkManager periodic sync, and FCM token/topics
+        syncJobs += repositoryScope.launch {
+            runCatching { ThemePreferencesStore.ensureNotificationChannel(appContext) }
+            runCatching { NotificationSyncWorker.schedulePeriodic(appContext) }
+            runCatching {
+                FcmTokenSyncHelper.syncTokenAndTopics(
+                    context = appContext,
+                    uid = uid,
+                    preferences = _userProfileFlow.value.settings.notifications
+                )
+            }
+        }
+
+        // 6. Concurrent KeyVault setup & one-time legacy migration / profile initialization
+        syncJobs += repositoryScope.launch {
+            try {
+                val identityKeyPair = ChatKeyVault.getOrCreateIdentityKeyPair(appContext, uid)
+                _ownE2eeFingerprintFlow.value = identityKeyPair.fingerprint
+
+                var profileFetchFailed = false
+                val existingDoc = try {
+                    service.firestore.collection("users").document(uid).get().await()
+                } catch (_: Exception) {
+                    profileFetchFailed = true
+                    null
+                }
+
+                val currentVersion = existingDoc?.getLong("legacyResetVersion")?.toInt() ?: 0
+                val needsFullReset = !profileFetchFailed && (
+                    existingDoc == null ||
+                        !existingDoc.exists() ||
+                        currentVersion < LEGACY_RESET_VERSION
+                    )
+
+                val authPhotoUrl = currentUser.photoUrl?.toString()?.trim()?.takeIf { it.isNotBlank() }?.take(500)
+
+                if (needsFullReset) {
+                    service.purgeAllItemsAndCommunityPosts()
+                    cRepo.clearLocalCache()
+                    runCatching { catalogDao.clearAll() }
+                    _rawItemsFlow.value = emptyList()
+                    _rawCommunityPostsFlow.value = emptyList()
+
+                    val preservedSettings = if (existingDoc != null && existingDoc.exists()) {
+                        UserSettings(
+                            appearanceMode = AppearanceMode.fromNameOrDefault(existingDoc.getString("appearanceMode")),
+                            profileVisibility = ProfileVisibility.fromNameOrDefault(existingDoc.getString("profileVisibility")),
+                            locationSharing = LocationSharingPreference.fromNameOrDefault(existingDoc.getString("locationSharing")),
+                            chatPrivacy = ChatPrivacySettings(
+                                sendReadReceipts = existingDoc.getBoolean("sendReadReceipts") ?: true,
+                                showTypingStatus = existingDoc.getBoolean("showTypingStatus") ?: true,
+                                defaultDisappearingSeconds = existingDoc.getLong("defaultDisappearingSeconds") ?: 0L,
+                                hideNotificationPreviews = existingDoc.getBoolean("hideNotificationPreviews") ?: false
+                            )
+                        )
+                    } else {
+                        UserSettings()
+                    }
+
+                    val resetProfile = UserProfile(
+                        uid = uid,
+                        displayName = currentUser.displayName?.takeIf { it.isNotBlank() }
+                            ?: existingDoc?.getString("displayName").orEmpty(),
+                        email = currentUser.email?.takeIf { it.isNotBlank() }
+                            ?: existingDoc?.getString("email").orEmpty(),
+                        phone = "",
+                        bio = "",
+                        location = "",
+                        avatarPresetIndex = existingDoc?.getLong("avatarPresetIndex")?.toInt() ?: 0,
+                        customAvatarUri = existingDoc?.getString("customAvatarUri") ?: authPhotoUrl,
+                        rating = 0f,
+                        reviewCount = 0,
+                        rentalsCompleted = 0,
+                        listingsCount = 0,
+                        earnedAmount = 0,
+                        isVerified = false,
+                        memberSince = "",
+                        badges = emptyList(),
+                        favoriteItemIds = emptyList(),
+                        legacyResetVersion = LEGACY_RESET_VERSION,
+                        e2eePublicKey = identityKeyPair.publicKeyBase64,
+                        e2eeKeyFingerprint = identityKeyPair.fingerprint,
+                        settings = preservedSettings
+                    )
+                    _userProfileFlow.value = resetProfile
+                    cacheMemberAvatar(resetProfile)
+                    runCatching { profileDao.upsert(resetProfile.toEntity()) }
+                    service.saveUserProfile(resetProfile)
+                } else {
+                    val remotePub = existingDoc?.getString("e2eePublicKey").orEmpty()
+                    if (remotePub != identityKeyPair.publicKeyBase64) {
+                        service.updateE2eePublicKey(
+                            publicKeyBase64 = identityKeyPair.publicKeyBase64,
+                            fingerprint = identityKeyPair.fingerprint
                         )
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    _isCatalogLoadingFlow.value = false
-                    Log.e(TAG, "Items sync error: ${e.message}", e)
-                    emitSyncAlert("Catalog sync error: ${e.localizedMessage}")
-                }
-            }
-
-            // 3. Community Posts / Events sync (Room + Firestore)
-            syncJobs += repositoryScope.launch {
-                try {
-                    cRepo.allEvents.collect { events ->
-                        communityLoaded = true
-                        _rawCommunityPostsFlow.value = events
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    communityLoaded = true
-                    Log.e(TAG, "Community sync error: ${e.message}", e)
-                }
-            }
-
-            // 4. Participant-scoped Conversations sync
-            syncJobs += repositoryScope.launch {
-                try {
-                    service.listenToConversations(uid, _rawItemsFlow.value).collect { cloudConvs ->
-                        convsLoaded = true
-                        _isConversationsLoadingFlow.value = false
-                        val currentMap = _activeConversationMessagesFlow.value
-                        _rawConversationsFlow.value = cloudConvs.map { conv ->
-                            val cachedMsgs = currentMap[conv.id]
-                            if (!cachedMsgs.isNullOrEmpty()) conv.copy(messages = cachedMsgs) else conv
+                    val remoteAvatar = existingDoc?.getString("customAvatarUri")
+                    if (remoteAvatar == null && authPhotoUrl != null) {
+                        val currentRemote = service.getUserProfileOnce(uid).getOrNull()
+                        if (currentRemote != null) {
+                            service.saveUserProfile(currentRemote.copy(customAvatarUri = authPhotoUrl))
                         }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Background profile maintenance skipped: ${e.message}")
+            }
+        }
+
+        // 7. Participant-scoped Conversations sync
+        syncJobs += repositoryScope.launch {
+            try {
+                service.listenToConversations(uid, _rawItemsFlow.value).collect { cloudConvs ->
+                    convsLoaded.set(true)
+                    _isConversationsLoadingFlow.value = false
+                    val currentMap = _activeConversationMessagesFlow.value
+                    _rawConversationsFlow.value = cloudConvs.map { conv ->
+                        val cachedMsgs = currentMap[conv.id]
+                        if (!cachedMsgs.isNullOrEmpty()) conv.copy(messages = cachedMsgs) else conv
+                    }
+                    repositoryScope.launch {
+                        delay(150)
                         cloudConvs.forEach { conv ->
                             val peerId = conv.owner.id
                             if (peerId.isNotBlank() && !_peerEncryptionStatesFlow.value.containsKey(peerId)) {
-                                repositoryScope.launch { refreshPeerEncryptionState(peerId) }
+                                memberFetchSemaphore.withPermit {
+                                    refreshPeerEncryptionState(peerId)
+                                }
                             }
                         }
                         ensureMemberAvatarsLoaded(cloudConvs.map { it.owner.id })
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    _isConversationsLoadingFlow.value = false
-                    Log.e(TAG, "Conversations sync error: ${e.message}", e)
-                    emitSyncAlert("Chat sync error: ${e.localizedMessage}")
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _isConversationsLoadingFlow.value = false
+                Log.e(TAG, "Conversations sync error: ${e.message}", e)
+                emitSyncAlert("Chat sync error: ${e.localizedMessage}")
             }
+        }
 
-            // 5. Bookings real-time sync (renter or host)
-            syncJobs += repositoryScope.launch {
-                try {
-                    service.listenToBookings(uid, _rawItemsFlow.value).collect { cloudBookings ->
-                        bookingsLoaded = true
-                        _isBookingsLoadingFlow.value = false
-                        _rawBookingsFlow.value = cloudBookings
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
+        // 8. Bookings real-time sync (renter or host)
+        syncJobs += repositoryScope.launch {
+            try {
+                service.listenToBookings(uid, _rawItemsFlow.value).collect { cloudBookings ->
+                    bookingsLoaded.set(true)
                     _isBookingsLoadingFlow.value = false
-                    Log.e(TAG, "Bookings sync error: ${e.message}", e)
-                    emitSyncAlert("Bookings sync error: ${e.localizedMessage}")
+                    _rawBookingsFlow.value = cloudBookings
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _isBookingsLoadingFlow.value = false
+                Log.e(TAG, "Bookings sync error: ${e.message}", e)
+                emitSyncAlert("Bookings sync error: ${e.localizedMessage}")
             }
+        }
 
-            // 6. Auto-sync real user stats & badges derived from listings, completed rentals, and reviews
-            syncJobs += repositoryScope.launch {
-                try {
-                    combine(
-                        _userProfileFlow,
-                        myPublishedItemsFlow,
-                        _rawBookingsFlow,
-                        myCommunityPostsFlow
-                    ) { profile, myItems, bookings, myPosts ->
-                        StatsSnapshot(profile, myItems, bookings, myPosts)
-                    }.collect { snap ->
-                        if (!profileLoaded || !itemsLoaded || !bookingsLoaded) return@collect
-                        if (snap.profile.uid != uid || uid.isBlank()) return@collect
+        // 9. Auto-sync real user stats & badges derived from listings, completed rentals, and reviews
+        syncJobs += repositoryScope.launch {
+            try {
+                combine(
+                    _userProfileFlow,
+                    myPublishedItemsFlow,
+                    _rawBookingsFlow,
+                    myCommunityPostsFlow
+                ) { profile, myItems, bookings, myPosts ->
+                    StatsSnapshot(profile, myItems, bookings, myPosts)
+                }.collect { snap ->
+                    if (!profileLoadedFromCloud.get() || !itemsLoadedFromCloud.get() || !bookingsLoaded.get()) {
+                        return@collect
+                    }
+                    if (snap.profile.uid != uid || uid.isBlank()) return@collect
 
-                        val computedListings = snap.myItems.size
-                        val completedAsHost = snap.bookings.filter {
-                            it.hostId == uid && it.status.equals("Completed", ignoreCase = true)
-                        }
-                        val computedRentals = completedAsHost.size
-                        val computedEarned = completedAsHost.sumOf { it.totalPaid }
-                        val ratedItems = snap.myItems.filter { it.reviewCount > 0 && it.rating > 0f }
-                        val computedReviewCount = ratedItems.sumOf { it.reviewCount }
-                        val computedRating = if (computedReviewCount > 0) {
-                            val weighted = ratedItems.sumOf { (it.rating * it.reviewCount).toDouble() }
-                            (kotlin.math.round((weighted / computedReviewCount) * 10.0) / 10.0).toFloat()
-                        } else {
-                            0f
-                        }
+                    val computedListings = snap.myItems.size
+                    val completedAsHost = snap.bookings.filter {
+                        it.hostId == uid && it.status.equals("Completed", ignoreCase = true)
+                    }
+                    val computedRentals = completedAsHost.size
+                    val computedEarned = completedAsHost.sumOf { it.totalPaid }
+                    val ratedItems = snap.myItems.filter { it.reviewCount > 0 && it.rating > 0f }
+                    val computedReviewCount = ratedItems.sumOf { it.reviewCount }
+                    val computedRating = if (computedReviewCount > 0) {
+                        val weighted = ratedItems.sumOf { (it.rating * it.reviewCount).toDouble() }
+                        (kotlin.math.round((weighted / computedReviewCount) * 10.0) / 10.0).toFloat()
+                    } else {
+                        0f
+                    }
 
-                        val computedBadges = buildList {
-                            if (computedListings >= 1) add("Gear Host")
-                            if (computedRentals >= 1) add("Completed Rental")
-                            if (snap.myPosts.isNotEmpty()) add("Community Builder")
-                            if (computedRating >= 4.5f && computedReviewCount >= 2) add("Top Rated")
-                        }
+                    val computedBadges = buildList {
+                        if (computedListings >= 1) add("Gear Host")
+                        if (computedRentals >= 1) add("Completed Rental")
+                        if (snap.myPosts.isNotEmpty()) add("Community Builder")
+                        if (computedRating >= 4.5f && computedReviewCount >= 2) add("Top Rated")
+                    }
 
-                        val statsChanged =
-                            snap.profile.listingsCount != computedListings ||
-                                snap.profile.rentalsCompleted != computedRentals ||
-                                snap.profile.earnedAmount != computedEarned ||
-                                snap.profile.reviewCount != computedReviewCount ||
-                                kotlin.math.abs(snap.profile.rating - computedRating) > 0.05f ||
-                                snap.profile.badges != computedBadges
+                    val statsChanged =
+                        snap.profile.listingsCount != computedListings ||
+                            snap.profile.rentalsCompleted != computedRentals ||
+                            snap.profile.earnedAmount != computedEarned ||
+                            snap.profile.reviewCount != computedReviewCount ||
+                            kotlin.math.abs(snap.profile.rating - computedRating) > 0.05f ||
+                            snap.profile.badges != computedBadges
 
-                        if (statsChanged) {
-                            val reconciled = snap.profile.copy(
-                                listingsCount = computedListings,
-                                rentalsCompleted = computedRentals,
-                                earnedAmount = computedEarned,
-                                reviewCount = computedReviewCount,
-                                rating = computedRating,
-                                badges = computedBadges
-                            )
-                            _userProfileFlow.value = reconciled
-                            service.saveUserProfile(reconciled)
+                    if (statsChanged) {
+                        val reconciled = snap.profile.copy(
+                            listingsCount = computedListings,
+                            rentalsCompleted = computedRentals,
+                            earnedAmount = computedEarned,
+                            reviewCount = computedReviewCount,
+                            rating = computedRating,
+                            badges = computedBadges
+                        )
+                        _userProfileFlow.value = reconciled
+                        service.saveUserProfile(reconciled)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Profile stats reconciliation error: ${e.message}", e)
+            }
+        }
+
+        // 10. Real-time mobile push delta monitor (messages, bookings/PINs, community posts/RSVPs, reviews & payouts)
+        syncJobs += repositoryScope.launch {
+            try {
+                combine(
+                    _userProfileFlow,
+                    conversationsFlow,
+                    bookingsFlow,
+                    userCommunityPostsFlow,
+                    myPublishedItemsFlow
+                ) { profile, convs, bookings, posts, myItems ->
+                    NotificationWatchSnapshot(profile, convs, bookings, posts, myItems)
+                }.collect { snap ->
+                    if (!profileLoadedFromCloud.get() ||
+                        !itemsLoadedFromCloud.get() ||
+                        !bookingsLoaded.get() ||
+                        !convsLoaded.get() ||
+                        !communityLoaded.get()
+                    ) {
+                        return@collect
+                    }
+                    if (snap.profile.uid != uid || uid.isBlank()) return@collect
+
+                    val (previousBaseline, alreadyNotified) =
+                        NotificationCheckpointStore.loadBaselineAndNotifiedKeys(appContext, uid)
+
+                    val eval = NotificationDeltaEvaluator.evaluateDeltas(
+                        currentUid = uid,
+                        profile = snap.profile,
+                        previousBaseline = previousBaseline,
+                        alreadyNotifiedKeys = alreadyNotified,
+                        conversations = snap.conversations,
+                        bookings = snap.bookings,
+                        communityPosts = snap.posts,
+                        ownedItems = snap.myItems,
+                        activeOpenConversationId = activeOpenConversationId,
+                        isAppInForeground = isAppInForeground
+                    )
+
+                    val postedKeys = mutableSetOf<String>()
+                    eval.events.forEach { event ->
+                        if (LoopNotificationManager.postAlert(appContext, event)) {
+                            postedKeys += event.eventKey
                         }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Profile stats reconciliation error: ${e.message}", e)
+
+                    NotificationCheckpointStore.saveBaselineAndNotifiedKeys(
+                        context = appContext,
+                        uid = uid,
+                        baseline = eval.updatedBaseline,
+                        newlyNotifiedKeys = postedKeys
+                    )
                 }
-            }
-
-            // 7. Real-time mobile push delta monitor (messages, bookings/PINs, community posts/RSVPs, reviews & payouts)
-            syncJobs += repositoryScope.launch {
-                try {
-                    combine(
-                        _userProfileFlow,
-                        conversationsFlow,
-                        bookingsFlow,
-                        userCommunityPostsFlow,
-                        myPublishedItemsFlow
-                    ) { profile, convs, bookings, posts, myItems ->
-                        NotificationWatchSnapshot(profile, convs, bookings, posts, myItems)
-                    }.collect { snap ->
-                        if (!profileLoaded || !itemsLoaded || !bookingsLoaded || !convsLoaded || !communityLoaded) {
-                            return@collect
-                        }
-                        if (snap.profile.uid != uid || uid.isBlank()) return@collect
-
-                        val (previousBaseline, alreadyNotified) =
-                            NotificationCheckpointStore.loadBaselineAndNotifiedKeys(appContext, uid)
-
-                        val eval = NotificationDeltaEvaluator.evaluateDeltas(
-                            currentUid = uid,
-                            profile = snap.profile,
-                            previousBaseline = previousBaseline,
-                            alreadyNotifiedKeys = alreadyNotified,
-                            conversations = snap.conversations,
-                            bookings = snap.bookings,
-                            communityPosts = snap.posts,
-                            ownedItems = snap.myItems,
-                            activeOpenConversationId = activeOpenConversationId,
-                            isAppInForeground = isAppInForeground
-                        )
-
-                        val postedKeys = mutableSetOf<String>()
-                        eval.events.forEach { event ->
-                            if (LoopNotificationManager.postAlert(appContext, event)) {
-                                postedKeys += event.eventKey
-                            }
-                        }
-
-                        NotificationCheckpointStore.saveBaselineAndNotifiedKeys(
-                            context = appContext,
-                            uid = uid,
-                            baseline = eval.updatedBaseline,
-                            newlyNotifiedKeys = postedKeys
-                        )
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Real-time notification monitor error: ${e.message}", e)
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Real-time notification monitor error: ${e.message}", e)
             }
         }
     }
@@ -1224,14 +1331,27 @@ object RentalRepository {
         }
     }
 
-    fun clearSession() {
+    fun clearSession(clearPersistentCache: Boolean = false) {
         syncJobs.forEach { it.cancel() }
         syncJobs.clear()
+        secondaryPrefetchJob?.cancel()
+        secondaryPrefetchJob = null
         HouseRentalRepository.clearSession()
         messageListenerJob?.cancel()
         messageListenerJob = null
         communityRepo?.stopSync()
-        sessionAppContext?.let { NotificationSyncWorker.cancel(it) }
+        val appContext = sessionAppContext
+        if (clearPersistentCache && appContext != null) {
+            repositoryScope.launch {
+                runCatching {
+                    val db = AppDatabase.getInstance(appContext)
+                    db.cachedCatalogDao().clearAll()
+                    db.userProfileDao().clearAll()
+                }
+                runCatching { communityRepo?.clearLocalCache() }
+            }
+        }
+        appContext?.let { NotificationSyncWorker.cancel(it) }
         ChatKeyVault.clearInMemoryCache()
         activeSessionUid = null
         activeOpenConversationId = null

@@ -65,7 +65,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import androidx.compose.ui.text.font.FontWeight
@@ -546,28 +547,37 @@ fun ListingPhoto(
                     ImageRequest.Builder(context)
                         .data(imageUrl)
                         .size(requestedMaxPx)
-                        .crossfade(180)
+                        .crossfade(140)
                         .memoryCachePolicy(CachePolicy.ENABLED)
                         .diskCachePolicy(CachePolicy.ENABLED)
                         .build()
                 }
-                SubcomposeAsyncImage(
-                    model = imageRequest,
-                    contentDescription = contentDescription,
-                    contentScale = contentScale,
-                    modifier = Modifier.fillMaxSize(),
-                    loading = {
-                        ShimmerImageBox(modifier = Modifier.fillMaxSize())
-                    },
-                    error = {
-                        ListingPhotoFallback(
-                            fallbackRes = safeFallbackRes,
-                            contentDescription = contentDescription,
-                            contentScale = contentScale,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                var loadState by remember(imageRequest) {
+                    mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+                }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AsyncImage(
+                        model = imageRequest,
+                        contentDescription = contentDescription,
+                        contentScale = contentScale,
+                        onState = { state -> loadState = state },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    when (loadState) {
+                        is AsyncImagePainter.State.Loading -> {
+                            ShimmerImageBox(modifier = Modifier.fillMaxSize())
+                        }
+                        is AsyncImagePainter.State.Error -> {
+                            ListingPhotoFallback(
+                                fallbackRes = safeFallbackRes,
+                                contentDescription = contentDescription,
+                                contentScale = contentScale,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        else -> Unit
                     }
-                )
+                }
             }
             else -> {
                 ListingPhotoFallback(

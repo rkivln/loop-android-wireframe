@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -46,4 +47,12 @@ interface CommunityEventDao {
 
     @Query("DELETE FROM community_events")
     suspend fun clearEvents()
+
+    @Transaction
+    suspend fun replaceAllEvents(events: List<CommunityEventEntity>) {
+        clearEvents()
+        if (events.isNotEmpty()) {
+            insertEvents(events)
+        }
+    }
 }

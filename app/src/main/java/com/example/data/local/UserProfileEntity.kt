@@ -2,7 +2,9 @@ package com.example.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.example.data.models.AppearanceMode
 import com.example.data.models.UserProfile
+import com.example.data.models.UserSettings
 
 @Entity(tableName = "user_profiles")
 data class UserProfileEntity(
@@ -21,7 +23,12 @@ data class UserProfileEntity(
     val listingsCount: Int = 0,
     val earnedAmount: Int = 0,
     val isVerified: Boolean = false,
-    val memberSince: String = ""
+    val memberSince: String = "",
+    val badgesJson: String = "[]",
+    val favoriteItemIdsJson: String = "[]",
+    val favoriteHouseIdsJson: String = "[]",
+    val legacyResetVersion: Int = 0,
+    val appearanceMode: String = AppearanceMode.LIGHT.name
 )
 
 fun UserProfileEntity.toDomain(): UserProfile {
@@ -40,7 +47,14 @@ fun UserProfileEntity.toDomain(): UserProfile {
         listingsCount = listingsCount,
         earnedAmount = earnedAmount,
         isVerified = isVerified,
-        memberSince = memberSince
+        memberSince = memberSince,
+        badges = parseStringListJson(badgesJson),
+        favoriteItemIds = parseStringListJson(favoriteItemIdsJson),
+        favoriteHouseIds = parseStringListJson(favoriteHouseIdsJson),
+        legacyResetVersion = legacyResetVersion,
+        settings = UserSettings(
+            appearanceMode = AppearanceMode.fromNameOrDefault(appearanceMode)
+        )
     )
 }
 
@@ -60,6 +74,11 @@ fun UserProfile.toEntity(): UserProfileEntity {
         listingsCount = listingsCount,
         earnedAmount = earnedAmount,
         isVerified = isVerified,
-        memberSince = memberSince
+        memberSince = memberSince,
+        badgesJson = encodeStringListJson(badges),
+        favoriteItemIdsJson = encodeStringListJson(favoriteItemIds),
+        favoriteHouseIdsJson = encodeStringListJson(favoriteHouseIds),
+        legacyResetVersion = legacyResetVersion,
+        appearanceMode = settings.appearanceMode.name
     )
 }

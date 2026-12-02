@@ -127,12 +127,14 @@ object ImageCachePipeline {
     fun prefetchCatalogImages(
         context: Context,
         items: List<RentalItem>,
-        maxItems: Int = 10
+        maxItems: Int = 10,
+        startIndex: Int = 0
     ) {
-        if (items.isEmpty()) return
+        if (items.isEmpty() || startIndex >= items.size || maxItems <= 0) return
         val appContext = context.applicationContext
         val imageLoader = appContext.imageLoader
         val urlsToWarm = items
+            .drop(startIndex)
             .take(maxItems)
             .flatMap { item ->
                 listOfNotNull(item.imageUrl) + item.imageUrls.take(1)

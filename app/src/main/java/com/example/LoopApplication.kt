@@ -4,11 +4,30 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
+import coil.imageLoader
 import coil.memory.MemoryCache
+import com.example.data.local.AppDatabase
+import com.example.update.AppUpdateCoordinator
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 class LoopApplication : Application(), ImageLoaderFactory {
+
+    private val warmupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onCreate() {
+        super.onCreate()
+        val appContext = applicationContext
+        warmupScope.launch {
+            runCatching { AppDatabase.getInstance(appContext).openHelper.readableDatabase }
+            runCatching { appContext.imageLoader }
+            runCatching { AppUpdateCoordinator.initializeAndCheckOnStartup(appContext) }
+        }
+    }
 
     override fun newImageLoader(): ImageLoader {
         val okHttpClient = OkHttpClient.Builder()
@@ -31,7 +50,7 @@ class LoopApplication : Application(), ImageLoaderFactory {
             .okHttpClient(okHttpClient)
             .allowRgb565(true)
             .respectCacheHeaders(false)
-            .crossfade(180)
+            .crossfade(140)
             .build()
     }
 }

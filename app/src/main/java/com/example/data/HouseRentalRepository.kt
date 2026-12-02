@@ -101,32 +101,32 @@ object HouseRentalRepository {
             HouseSortOption.AREA_HIGH_TO_LOW -> filtered.sortedByDescending { it.areaSqFt }
             HouseSortOption.TOP_RATED -> filtered.sortedByDescending { it.rating }
         }
-    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val savedHousesFlow: StateFlow<List<HouseListing>> = housesFlow
         .map { list -> list.filter { it.isFavorite } }
-        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val myPublishedHousesFlow: StateFlow<List<HouseListing>> = combine(
         housesFlow,
         RentalRepository.userProfileFlow
     ) { allHouses, profile ->
         if (profile.uid.isBlank()) emptyList() else allHouses.filter { it.owner.id == profile.uid }
-    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val myTenantVisitsFlow: StateFlow<List<HouseVisitRequest>> = combine(
         _visitRequestsFlow,
         RentalRepository.userProfileFlow
     ) { visits, profile ->
         if (profile.uid.isBlank()) emptyList() else visits.filter { it.tenantId == profile.uid }
-    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     val incomingLandlordVisitsFlow: StateFlow<List<HouseVisitRequest>> = combine(
         _visitRequestsFlow,
         RentalRepository.userProfileFlow
     ) { visits, profile ->
         if (profile.uid.isBlank()) emptyList() else visits.filter { it.landlordId == profile.uid }
-    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     fun startSession(
         uid: String,

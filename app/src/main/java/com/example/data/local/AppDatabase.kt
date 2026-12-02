@@ -6,12 +6,18 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [CommunityEventEntity::class, UserProfileEntity::class],
-    version = 6,
+    entities = [
+        CommunityEventEntity::class,
+        UserProfileEntity::class,
+        CachedRentalItemEntity::class
+    ],
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun communityEventDao(): CommunityEventDao
+    abstract fun cachedCatalogDao(): CachedCatalogDao
+    abstract fun userProfileDao(): UserProfileDao
 
     companion object {
         @Volatile

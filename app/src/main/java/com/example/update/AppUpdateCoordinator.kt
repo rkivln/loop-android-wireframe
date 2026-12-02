@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 
 object AppUpdateCoordinator {
     private const val TAG = "AppUpdateCoordinator"
-    private val coordinatorScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val coordinatorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val installedVersion: String
         get() = BuildConfig.VERSION_NAME

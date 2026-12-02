@@ -206,7 +206,6 @@ fun LoopMainContent(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
     val locationPermissionManager = remember { LocationPermissionManager(context) }
     val locationAccessState by locationPermissionManager.accessState.collectAsStateWithLifecycle()
     val conversations by RentalRepository.conversationsFlow.collectAsStateWithLifecycle()
@@ -558,9 +557,9 @@ fun LoopMainContent(
                     onSignOut = {
                         AuthManager.signOut(
                             context = context,
-                            credentialManager = credentialManager,
+                            credentialManager = CredentialManager.create(context),
                             onSignOutComplete = {
-                                RentalRepository.clearSession()
+                                RentalRepository.clearSession(clearPersistentCache = true)
                                 onSignedOut()
                             },
                             scope = coroutineScope
@@ -695,9 +694,9 @@ fun LoopMainContent(
                                     onSignOut = {
                                         AuthManager.signOut(
                                             context = context,
-                                            credentialManager = credentialManager,
+                                            credentialManager = CredentialManager.create(context),
                                             onSignOutComplete = {
-                                                RentalRepository.clearSession()
+                                                RentalRepository.clearSession(clearPersistentCache = true)
                                                 onSignedOut()
                                             },
                                             scope = coroutineScope

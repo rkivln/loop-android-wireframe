@@ -28,6 +28,9 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.PersistentCacheSettings
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
@@ -42,9 +45,7 @@ class FirestoreService(
     val firestore: FirebaseFirestore
 ) {
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        createConfiguredFirestore(context)
     )
 
     private val auth = Firebase.auth
@@ -420,11 +421,17 @@ class FirestoreService(
     /**
      * Real-time listener for All Equipment Listings in Firestore (/items)
      */
-    fun listenToItems(): Flow<List<RentalItem>> {
+    fun listenToItems(): Flow<List<RentalItem>> =
+        listenToItemsWithCacheMetadata().map { it.first }
+
+    /**
+     * Real-time listener for All Equipment Listings emitting (items, isFromCache).
+     */
+    fun listenToItemsWithCacheMetadata(): Flow<Pair<List<RentalItem>, Boolean>> {
         val collectionRef = firestore.collection("items")
-        return collectionRef.snapshots()
+        return collectionRef.snapshots(MetadataChanges.INCLUDE)
             .map { snapshot ->
-                snapshot.documents.mapNotNull { doc ->
+                val list = snapshot.documents.mapNotNull { doc ->
                     try {
                         val categoryStr = doc.getString("categoryName") ?: "ELECTRONICS"
                         val category = try {
@@ -432,8 +439,6 @@ class FirestoreService(
                         } catch (_: Exception) {
                             RentalCategory.ELECTRONICS
                         }
-
-                        val imageRes = imageResForCategory(category)
 
                         @Suppress("UNCHECKED_CAST")
                         val rawFeatures = doc.get("features") as? List<Map<String, Any>>
@@ -490,6 +495,7 @@ class FirestoreService(
                         null
                     }
                 }
+                list to snapshot.metadata.isFromCache
             }
             .catch { error ->
                 if (error is Exception) handleFirestoreError(error, OperationType.LIST, collectionRef.path)
@@ -2312,6 +2318,22 @@ class FirestoreService(
     companion object {
         @Volatile
         private var INSTANCE: FirestoreService? = null
+
+        private fun createConfiguredFirestore(context: Context): FirebaseFirestore {
+            val appContext = context.applicationContext
+            val dbId = appContext.getString(R.string.firestore_database_id)
+            val instance = FirebaseFirestore.getInstance(dbId)
+            runCatching {
+                val cacheSettings = PersistentCacheSettings.newBuilder()
+                    .setSizeBytes(100L * 1024L * 1024L)
+                    .build()
+                val settings = FirebaseFirestoreSettings.Builder()
+                    .setLocalCacheSettings(cacheSettings)
+                    .build()
+                instance.firestoreSettings = settings
+            }
+            return instance
+        }
 
         fun getInstance(context: Context): FirestoreService {
             return INSTANCE ?: synchronized(this) {
