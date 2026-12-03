@@ -79,6 +79,7 @@ import com.example.ai.AiListingDraft
 import com.example.ai.AiPhotoAutoFillUiState
 import com.example.ai.AiValuationUiState
 import com.example.ai.GeminiAiService
+import com.example.ai.ListingDraftPrefill
 import com.example.data.LocationHelper
 import com.example.data.RentalRepository
 import com.example.data.models.LocationSharingPreference
@@ -113,6 +114,7 @@ import java.util.UUID
 @Composable
 fun CreateListingScreen(
     editingItem: RentalItem? = null,
+    draftPrefill: ListingDraftPrefill? = null,
     onBack: () -> Unit = {},
     onListingCreated: () -> Unit = {},
     onListingUpdated: () -> Unit = {},
@@ -123,22 +125,35 @@ fun CreateListingScreen(
     val isEditMode = editingItem != null
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    var title by remember(editingItem?.id) { mutableStateOf(editingItem?.title ?: "") }
-    var description by remember(editingItem?.id) { mutableStateOf(editingItem?.description ?: "") }
-    var dailyRateStr by remember(editingItem?.id) {
-        mutableStateOf(editingItem?.pricePerDay?.toString() ?: "")
+    val prefillKey = editingItem?.id ?: draftPrefill?.title
+    var title by remember(prefillKey) {
+        mutableStateOf(editingItem?.title ?: draftPrefill?.title ?: "")
     }
-    var depositStr by remember(editingItem?.id) {
-        mutableStateOf(editingItem?.securityDeposit?.toString() ?: "")
+    var description by remember(prefillKey) {
+        mutableStateOf(editingItem?.description ?: draftPrefill?.description ?: "")
     }
-    var location by remember(editingItem?.id) { mutableStateOf(editingItem?.location ?: "") }
-    var latitude by remember(editingItem?.id) { mutableStateOf(editingItem?.latitude) }
-    var longitude by remember(editingItem?.id) { mutableStateOf(editingItem?.longitude) }
+    var dailyRateStr by remember(prefillKey) {
+        mutableStateOf(
+            editingItem?.pricePerDay?.toString()
+                ?: draftPrefill?.suggestedDailyRateInr?.toString()
+                ?: ""
+        )
+    }
+    var depositStr by remember(prefillKey) {
+        mutableStateOf(
+            editingItem?.securityDeposit?.toString()
+                ?: draftPrefill?.recommendedDepositInr?.toString()
+                ?: ""
+        )
+    }
+    var location by remember(prefillKey) { mutableStateOf(editingItem?.location ?: "") }
+    var latitude by remember(prefillKey) { mutableStateOf(editingItem?.latitude) }
+    var longitude by remember(prefillKey) { mutableStateOf(editingItem?.longitude) }
     var isLocatingGps by remember { mutableStateOf(false) }
-    var selectedCategory by remember(editingItem?.id) {
-        mutableStateOf(editingItem?.category ?: RentalCategory.ELECTRONICS)
+    var selectedCategory by remember(prefillKey) {
+        mutableStateOf(editingItem?.category ?: draftPrefill?.category ?: RentalCategory.ELECTRONICS)
     }
-    var availableToday by remember(editingItem?.id) {
+    var availableToday by remember(prefillKey) {
         mutableStateOf(editingItem?.availableToday ?: true)
     }
     var attachedPhotos by remember(editingItem?.id) {

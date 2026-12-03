@@ -80,6 +80,7 @@ import com.example.ui.components.CatalogSkeletonFeed
 import com.example.ui.components.EditorialPhotoCard
 import com.example.ui.components.ItemImagePreviewModal
 import com.example.ui.components.PrimaryCTA
+import com.example.ui.components.SmartAiTopBarButton
 import com.example.ui.theme.AccentForestGreen
 import com.example.ui.theme.AccentMint
 import com.example.ui.theme.HeartRed
@@ -105,6 +106,7 @@ fun ExploreScreen(
     onMessageOrganizer: (UserCommunityPost) -> Unit = {},
     onBackToCatalog: () -> Unit = {},
     onPublishClick: () -> Unit = {},
+    onOpenAiPlanner: () -> Unit = {},
     initialShowMap: Boolean = false,
     initialMapFilter: MapCategoryFilter = MapCategoryFilter.ALL,
     onMapModeChange: (Boolean) -> Unit = {},
@@ -190,6 +192,12 @@ fun ExploreScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    SmartAiTopBarButton(
+                        onClick = onOpenAiPlanner,
+                        testTag = "explore_ai_planner_button",
+                        compactLabel = null
+                    )
+
                     val hasActiveFilters = catalogFilterState.activeFilterCount > 0
                     Box(
                         modifier = Modifier

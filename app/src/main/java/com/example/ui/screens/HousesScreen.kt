@@ -79,6 +79,7 @@ import com.example.data.models.TenantPreference
 import com.example.ui.components.CatalogSkeletonFeed
 import com.example.ui.components.ListingPhoto
 import com.example.ui.components.PrimaryCTA
+import com.example.ui.components.SmartAiTopBarButton
 import com.example.ui.components.UserAvatar
 import com.example.ui.theme.AccentForestGreen
 import com.example.ui.theme.AccentMint
@@ -99,6 +100,7 @@ fun HousesScreen(
     onHouseClick: (HouseListing) -> Unit = {},
     onOpenMapWithHouses: () -> Unit = {},
     onPublishHouseClick: () -> Unit = {},
+    onOpenAiPlanner: () -> Unit = {},
     bottomBarPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
@@ -153,7 +155,16 @@ fun HousesScreen(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SmartAiTopBarButton(
+                            onClick = onOpenAiPlanner,
+                            testTag = "houses_ai_planner_button",
+                            compactLabel = null
+                        )
+
                         Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()

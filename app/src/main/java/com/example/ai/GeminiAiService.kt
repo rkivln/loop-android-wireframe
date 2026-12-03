@@ -304,7 +304,7 @@ object GeminiAiService {
         }
     }
 
-    private suspend fun refreshAppCheckTokenBestEffort() {
+    internal suspend fun refreshAppCheckTokenBestEffort() {
         try {
             FirebaseAppCheck.getInstance().getAppCheckToken(true).await()
         } catch (e: CancellationException) {

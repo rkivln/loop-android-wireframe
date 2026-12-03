@@ -106,6 +106,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.filled.Apartment
+import com.example.ai.CommunityPostPrefill
 import com.example.data.HouseRentalRepository
 import com.example.data.LocationHelper
 import com.example.data.RentalRepository
@@ -173,6 +174,7 @@ fun ProfileScreen(
     onBookingsSheetOpened: () -> Unit = {},
     onBookingsSheetDismissed: () -> Unit = {},
     initialOpenCreatePost: Boolean = false,
+    initialCreatePostPrefill: CommunityPostPrefill? = null,
     onCreatePostOpened: () -> Unit = {},
     initialOpenHouseVisits: Boolean = false,
     onHouseVisitsSheetOpened: () -> Unit = {},
@@ -223,8 +225,13 @@ fun ProfileScreen(
         }
     }
 
-    LaunchedEffect(initialOpenCreatePost) {
+    var activeCreatePostPrefill by remember { mutableStateOf(initialCreatePostPrefill) }
+
+    LaunchedEffect(initialOpenCreatePost, initialCreatePostPrefill) {
         if (initialOpenCreatePost) {
+            if (initialCreatePostPrefill != null) {
+                activeCreatePostPrefill = initialCreatePostPrefill
+            }
             selectedTab = ProfileTab.MY_POSTS
             isCreatingPost = true
             onCreatePostOpened()
@@ -987,9 +994,11 @@ fun ProfileScreen(
             BackHandler {
                 isCreatingPost = false
                 editingPost = null
+                activeCreatePostPrefill = null
             }
             CreateCommunityPostModalSheet(
                 editingPost = editingPost,
+                prefillPost = activeCreatePostPrefill,
                 bottomBarPadding = bottomBarPadding,
                 onPostCreated = { title, type, desc, loc, dt, lat, lng, imageUrl ->
                     RentalRepository.createCommunityPost(
@@ -1003,6 +1012,7 @@ fun ProfileScreen(
                         imageUrl = imageUrl
                     )
                     isCreatingPost = false
+                    activeCreatePostPrefill = null
                     selectedTab = ProfileTab.MY_POSTS
                     showFeedback("Community ${type.title} published!")
                 },
@@ -1018,6 +1028,7 @@ fun ProfileScreen(
                 onDismiss = {
                     isCreatingPost = false
                     editingPost = null
+                    activeCreatePostPrefill = null
                 }
             )
         }
@@ -2037,6 +2048,7 @@ fun EditProfileModalSheet(
 @Composable
 fun CreateCommunityPostModalSheet(
     editingPost: UserCommunityPost? = null,
+    prefillPost: CommunityPostPrefill? = null,
     bottomBarPadding: Dp = 0.dp,
     onPostCreated: (
         title: String,
@@ -2055,19 +2067,24 @@ fun CreateCommunityPostModalSheet(
     val isEditMode = editingPost != null
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    var title by remember(editingPost?.id) { mutableStateOf(editingPost?.title ?: "") }
-    var selectedType by remember(editingPost?.id) {
-        mutableStateOf(editingPost?.type ?: CommunityPostType.EVENT)
+    val postSeedKey = editingPost?.id ?: prefillPost?.title
+    var title by remember(postSeedKey) {
+        mutableStateOf(editingPost?.title ?: prefillPost?.title ?: "")
     }
-    var description by remember(editingPost?.id) { mutableStateOf(editingPost?.description ?: "") }
-    var location by remember(editingPost?.id) { mutableStateOf(editingPost?.location ?: "") }
-    var dateTime by remember(editingPost?.id) { mutableStateOf(editingPost?.dateTime ?: "") }
-    var latitude by remember(editingPost?.id) { mutableStateOf(editingPost?.latitude) }
-    var longitude by remember(editingPost?.id) { mutableStateOf(editingPost?.longitude) }
-    var status by remember(editingPost?.id) {
+    var selectedType by remember(postSeedKey) {
+        mutableStateOf(editingPost?.type ?: prefillPost?.type ?: CommunityPostType.EVENT)
+    }
+    var description by remember(postSeedKey) {
+        mutableStateOf(editingPost?.description ?: prefillPost?.description ?: "")
+    }
+    var location by remember(postSeedKey) { mutableStateOf(editingPost?.location ?: "") }
+    var dateTime by remember(postSeedKey) { mutableStateOf(editingPost?.dateTime ?: "") }
+    var latitude by remember(postSeedKey) { mutableStateOf(editingPost?.latitude) }
+    var longitude by remember(postSeedKey) { mutableStateOf(editingPost?.longitude) }
+    var status by remember(postSeedKey) {
         mutableStateOf(editingPost?.status ?: CommunityPostStatus.ACTIVE)
     }
-    var imageUrl by remember(editingPost?.id) { mutableStateOf(editingPost?.imageUrl) }
+    var imageUrl by remember(postSeedKey) { mutableStateOf(editingPost?.imageUrl) }
     var isProcessingPhoto by remember { mutableStateOf(false) }
     var isLocatingGps by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }

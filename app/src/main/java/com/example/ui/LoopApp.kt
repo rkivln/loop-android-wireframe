@@ -47,6 +47,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ai.AiPlannerMode
+import com.example.ai.CommunityPostPrefill
+import com.example.ai.ListingDraftPrefill
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -99,6 +103,7 @@ import com.example.ui.components.LocationPermissionPromptDialog
 import com.example.ui.components.LoopTab
 import com.example.ui.components.NotificationPermissionPromptDialog
 import com.example.ui.components.ReleaseNotesDialog
+import com.example.ui.screens.AiPlannerScreen
 import com.example.ui.screens.BookingScreen
 import com.example.ui.screens.CreateHouseScreen
 import com.example.ui.screens.CreateListingScreen
@@ -120,6 +125,7 @@ import com.example.ui.theme.LoopType
 import com.example.ui.theme.PaperBorderSubtle
 import com.example.ui.theme.PaperIvory
 import com.example.ui.theme.PaperPureWhite
+import com.example.ui.viewmodel.AiPlannerViewModel
 import com.example.update.AppUpdateCoordinator
 import com.example.update.AppUpdateUiState
 import com.google.firebase.Firebase
@@ -129,15 +135,16 @@ import kotlinx.coroutines.launch
 
 sealed class ScreenState {
     object Main : ScreenState()
-    data class ItemDetails(val item: RentalItem) : ScreenState()
+    data class ItemDetails(val item: RentalItem, val returnToAiPlanner: Boolean = false) : ScreenState()
     data class Booking(val item: RentalItem) : ScreenState()
-    object CreateListing : ScreenState()
+    data class CreateListing(val prefill: ListingDraftPrefill? = null, val returnToAiPlanner: Boolean = false) : ScreenState()
     data class EditListing(val item: RentalItem, val returnToSettings: Boolean = false) : ScreenState()
-    data class HouseDetails(val house: HouseListing) : ScreenState()
+    data class HouseDetails(val house: HouseListing, val returnToAiPlanner: Boolean = false) : ScreenState()
     object CreateHouse : ScreenState()
     data class EditHouse(val house: HouseListing) : ScreenState()
     object EditProfile : ScreenState()
     data class Settings(val openMyPosts: Boolean = false) : ScreenState()
+    data class AiPlanner(val initialMode: AiPlannerMode = AiPlannerMode.RENTER, val initialPrompt: String = "") : ScreenState()
 }
 
 @Composable
@@ -287,6 +294,8 @@ fun LoopMainContent(
     val updateState by AppUpdateCoordinator.updateState.collectAsStateWithLifecycle()
     val showReleaseNotesDialog by AppUpdateCoordinator.showReleaseNotesDialog.collectAsStateWithLifecycle()
 
+    val aiPlannerViewModel: AiPlannerViewModel = viewModel()
+
     var currentScreen by remember { mutableStateOf<ScreenState>(ScreenState.Main) }
     var currentTab by remember { mutableStateOf(LoopTab.CATALOG) }
     var openExploreInMapMode by remember { mutableStateOf(false) }
@@ -297,6 +306,7 @@ fun LoopMainContent(
     var highlightedBookingId by remember { mutableStateOf<String?>(null) }
     var openCommunityPostId by remember { mutableStateOf<String?>(null) }
     var openCreatePostOnProfile by remember { mutableStateOf(false) }
+    var openCreatePostPrefill by remember { mutableStateOf<CommunityPostPrefill?>(null) }
     var showPublishChooser by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingDeepLink, currentUserId) {
@@ -397,15 +407,18 @@ fun LoopMainContent(
                     is ScreenState.EditHouse -> "edit_house_${state.house.id}"
                     is ScreenState.EditProfile -> "edit_profile"
                     is ScreenState.Settings -> "settings"
+                    is ScreenState.AiPlanner -> "ai_planner"
                 }
             },
             transitionSpec = {
                 val isReturningToMain = targetState is ScreenState.Main && initialState !is ScreenState.Main
+                val isReturningToAi = targetState is ScreenState.AiPlanner &&
+                    (initialState is ScreenState.ItemDetails || initialState is ScreenState.HouseDetails || initialState is ScreenState.CreateListing)
                 val isBackFromBooking = targetState is ScreenState.ItemDetails && initialState is ScreenState.Booking
                 val isBackFromEdit = (targetState is ScreenState.ItemDetails || targetState is ScreenState.Settings) &&
                     initialState is ScreenState.EditListing
                 val isBackFromHouseEdit = targetState is ScreenState.HouseDetails && initialState is ScreenState.EditHouse
-                val isBackTransition = isReturningToMain || isBackFromBooking || isBackFromEdit || isBackFromHouseEdit
+                val isBackTransition = isReturningToMain || isReturningToAi || isBackFromBooking || isBackFromEdit || isBackFromHouseEdit
 
                 val duration = 240
                 if (isBackTransition) {
@@ -438,7 +451,13 @@ fun LoopMainContent(
             is ScreenState.ItemDetails -> {
                 ItemDetailsScreen(
                     item = screen.item,
-                    onNavigateBack = { currentScreen = ScreenState.Main },
+                    onNavigateBack = {
+                        currentScreen = if (screen.returnToAiPlanner) {
+                            ScreenState.AiPlanner()
+                        } else {
+                            ScreenState.Main
+                        }
+                    },
                     onBookNow = { bookingItem ->
                         currentScreen = ScreenState.Booking(bookingItem)
                     },
@@ -467,7 +486,14 @@ fun LoopMainContent(
             }
             is ScreenState.CreateListing -> {
                 CreateListingScreen(
-                    onBack = { currentScreen = ScreenState.Main },
+                    draftPrefill = screen.prefill,
+                    onBack = {
+                        currentScreen = if (screen.returnToAiPlanner) {
+                            ScreenState.AiPlanner(initialMode = AiPlannerMode.HOST)
+                        } else {
+                            ScreenState.Main
+                        }
+                    },
                     onListingCreated = {
                         currentScreen = ScreenState.Main
                         currentTab = LoopTab.OBJECTS
@@ -504,7 +530,13 @@ fun LoopMainContent(
             is ScreenState.HouseDetails -> {
                 HouseDetailsScreen(
                     house = screen.house,
-                    onNavigateBack = { currentScreen = ScreenState.Main },
+                    onNavigateBack = {
+                        currentScreen = if (screen.returnToAiPlanner) {
+                            ScreenState.AiPlanner()
+                        } else {
+                            ScreenState.Main
+                        }
+                    },
                     onMessageLandlord = openConversationWithLandlord,
                     onEditHouse = { editHouse ->
                         currentScreen = ScreenState.EditHouse(editHouse)
@@ -552,7 +584,7 @@ fun LoopMainContent(
                         currentScreen = ScreenState.EditListing(selectedItem, returnToSettings = true)
                     },
                     onCreateListing = {
-                        currentScreen = ScreenState.CreateListing
+                        currentScreen = ScreenState.CreateListing()
                     },
                     onSignOut = {
                         AuthManager.signOut(
@@ -563,6 +595,38 @@ fun LoopMainContent(
                                 onSignedOut()
                             },
                             scope = coroutineScope
+                        )
+                    }
+                )
+            }
+            is ScreenState.AiPlanner -> {
+                AiPlannerScreen(
+                    viewModel = aiPlannerViewModel,
+                    initialMode = screen.initialMode,
+                    initialPrompt = screen.initialPrompt,
+                    onBack = { currentScreen = ScreenState.Main },
+                    onOpenItem = { selectedItem ->
+                        currentScreen = ScreenState.ItemDetails(selectedItem, returnToAiPlanner = true)
+                    },
+                    onMessageHost = { selectedItem ->
+                        openConversationWithHost(selectedItem.owner, selectedItem)
+                    },
+                    onOpenHouse = { selectedHouse ->
+                        currentScreen = ScreenState.HouseDetails(selectedHouse, returnToAiPlanner = true)
+                    },
+                    onMessageLandlord = { selectedHouse ->
+                        openConversationWithLandlord(selectedHouse)
+                    },
+                    onPostCommunityRequest = { prefill ->
+                        openCreatePostPrefill = prefill
+                        openCreatePostOnProfile = true
+                        currentTab = LoopTab.PROFILE
+                        currentScreen = ScreenState.Main
+                    },
+                    onCreateDraftListing = { draftPrefill ->
+                        currentScreen = ScreenState.CreateListing(
+                            prefill = draftPrefill,
+                            returnToAiPlanner = true
                         )
                     }
                 )
@@ -614,6 +678,9 @@ fun LoopMainContent(
                                         currentTab = LoopTab.PROFILE
                                     },
                                     onMessageOrganizer = openConversationWithOrganizer,
+                                    onOpenAiPlanner = {
+                                        currentScreen = ScreenState.AiPlanner(initialMode = AiPlannerMode.RENTER)
+                                    },
                                     initialCommunityPostId = openCommunityPostId,
                                     onCommunityPostOpened = { openCommunityPostId = null },
                                     isLocationGranted = isFineLocationGranted,
@@ -645,6 +712,9 @@ fun LoopMainContent(
                                     onPublishClick = {
                                         showPublishChooser = true
                                     },
+                                    onOpenAiPlanner = {
+                                        currentScreen = ScreenState.AiPlanner(initialMode = AiPlannerMode.RENTER)
+                                    },
                                     initialShowMap = openExploreInMapMode,
                                     initialMapFilter = initialMapCategoryFilter,
                                     onMapModeChange = { openExploreInMapMode = it },
@@ -664,6 +734,12 @@ fun LoopMainContent(
                                     },
                                     onPublishHouseClick = {
                                         currentScreen = ScreenState.CreateHouse
+                                    },
+                                    onOpenAiPlanner = {
+                                        currentScreen = ScreenState.AiPlanner(
+                                            initialMode = AiPlannerMode.RENTER,
+                                            initialPrompt = "Move-in home + essentials"
+                                        )
                                     },
                                     bottomBarPadding = floatingBarClearance,
                                     modifier = Modifier.fillMaxSize()
@@ -707,7 +783,11 @@ fun LoopMainContent(
                                     onBookingsSheetOpened = { openBookingsOnProfile = false },
                                     onBookingsSheetDismissed = { highlightedBookingId = null },
                                     initialOpenCreatePost = openCreatePostOnProfile,
-                                    onCreatePostOpened = { openCreatePostOnProfile = false },
+                                    initialCreatePostPrefill = openCreatePostPrefill,
+                                    onCreatePostOpened = {
+                                        openCreatePostOnProfile = false
+                                        openCreatePostPrefill = null
+                                    },
                                     initialOpenHouseVisits = openHouseVisitsOnProfile,
                                     onHouseVisitsSheetOpened = { openHouseVisitsOnProfile = false },
                                     onOpenItem = { item ->
@@ -773,7 +853,7 @@ fun LoopMainContent(
                             },
                             onChooseEquipment = {
                                 showPublishChooser = false
-                                currentScreen = ScreenState.CreateListing
+                                currentScreen = ScreenState.CreateListing()
                             },
                             onDismiss = { showPublishChooser = false }
                         )

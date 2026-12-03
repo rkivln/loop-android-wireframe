@@ -84,6 +84,7 @@ import com.example.ui.components.ItemImagePreviewModal
 import com.example.ui.components.ListingPhoto
 import com.example.ui.components.PrimaryCTA
 import com.example.ui.components.SectionLabel
+import com.example.ui.components.SmartAiTopBarButton
 import com.example.update.AppUpdateCoordinator
 import com.example.update.AppUpdateUiState
 import com.example.ui.theme.AccentForestGreen
@@ -111,6 +112,7 @@ fun HomeScreen(
     onPublishClick: () -> Unit = {},
     onCreateCommunityPostClick: () -> Unit = {},
     onMessageOrganizer: (UserCommunityPost) -> Unit = {},
+    onOpenAiPlanner: () -> Unit = {},
     initialCommunityPostId: String? = null,
     onCommunityPostOpened: () -> Unit = {},
     isLocationGranted: Boolean = false,
@@ -192,10 +194,19 @@ fun HomeScreen(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SmartAiTopBarButton(
+                            onClick = onOpenAiPlanner,
+                            testTag = "home_ai_planner_button",
+                            compactLabel = "AI"
+                        )
+
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(PaperPureWhite)
                                 .border(1.dp, PaperBorderSubtle, CircleShape)
@@ -217,7 +228,7 @@ fun HomeScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(PaperPureWhite)
                                 .border(1.dp, PaperBorderSubtle, CircleShape)

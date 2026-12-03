@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Loop</string>
+    <string name="smart_ai_planner_title">Smart AI Planner</string>
+    <string name="smart_ai_planner_subtitle">Trip bundles for renters · Supply ideas for hosts</string>
 </resources>
