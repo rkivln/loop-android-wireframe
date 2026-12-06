@@ -23,7 +23,9 @@ import com.example.ui.viewmodel.AiPlannerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -94,6 +96,21 @@ class AiPlannerGroundingAndViewModelTest {
             owner = sampleOwner(),
             availableToday = true,
             securityDeposit = 1000
+        ),
+        RentalItem(
+            id = "unavail_1",
+            title = "Broken Gimbal",
+            category = RentalCategory.ELECTRONICS,
+            pricePerDay = 400,
+            location = "Auroville",
+            rating = 4.5f,
+            reviewCount = 3,
+            description = "Currently out on rent",
+            primaryImageRes = R.drawable.img_welcome_hero,
+            features = emptyList(),
+            owner = sampleOwner(),
+            availableToday = false,
+            securityDeposit = 1500
         )
     )
 
@@ -114,7 +131,7 @@ class AiPlannerGroundingAndViewModelTest {
     )
 
     @Test
-    fun aiPlannerScreen_rendersConversationalRenterAndHostFlowsAnd48dpControlsInDarkMode() {
+    fun aiPlannerScreen_rendersRenterAndHostFlowsAnd48dpControlsInDarkMode() {
         val items = sampleItems()
         val houses = sampleHouses()
         val viewModel = AiPlannerViewModel(
@@ -122,35 +139,33 @@ class AiPlannerGroundingAndViewModelTest {
             housesProvider = { houses },
             myItemsProvider = { emptyList() },
             myHousesProvider = { emptyList() },
-            planBundlesAction = { req, _ ->
+            planBundlesAction = { q, duration, budget, availItems, _, _ ->
                 Result.success(
                     HydratedRenterPlan(
-                        query = req.query,
-                        duration = req.duration,
-                        budgetTier = req.budgetTier,
+                        query = q,
+                        duration = duration,
+                        budgetTier = budget,
                         assistantSummary = "1 ready bundle matched.",
                         bundles = listOf(
                             HydratedAiBundle(
                                 id = "b1",
                                 bundleTitle = "Beach Shoot Kit",
                                 rationale = "Camera + wireless audio ready.",
-                                matchedItems = req.availableItems.filter { it.id == "cam_1" },
+                                matchedItems = availItems.filter { it.id == "cam_1" },
                                 matchedHouses = emptyList(),
                                 recommendedTips = "Pickup before 6 PM.",
-                                durationDays = req.duration.days
+                                durationDays = duration.days
                             )
                         ),
                         missingGear = listOf("ND Filter"),
-                        modelUsed = GeminiAiService.PRIMARY_MODEL,
-                        appliedAdjustments = listOf("White Town"),
-                        followUpSuggestions = listOf("Keep under ₹700/day")
+                        modelUsed = GeminiAiService.PRIMARY_MODEL
                     )
                 )
             },
-            analyzeHostAction = { req, _ ->
+            analyzeHostAction = { focus, _, _, _, _, _ ->
                 Result.success(
                     HydratedHostInsights(
-                        focusTopic = req.focusTopic,
+                        focusTopic = focus,
                         marketSummary = "Strong demand for tripods.",
                         opportunities = listOf(
                             HydratedHostOpportunity(
@@ -163,8 +178,7 @@ class AiPlannerGroundingAndViewModelTest {
                                 draftDescription = "Sturdy travel tripod."
                             )
                         ),
-                        modelUsed = GeminiAiService.PRIMARY_MODEL,
-                        followUpSuggestions = listOf("Low budget ideas")
+                        modelUsed = GeminiAiService.PRIMARY_MODEL
                     )
                 )
             }
@@ -194,14 +208,12 @@ class AiPlannerGroundingAndViewModelTest {
         composeRule.onNodeWithTag("ai_mode_renter_btn").assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithTag("ai_mode_host_btn").assertHeightIsAtLeast(48.dp)
 
-        // Tap quick prompt -> shows conversational turn, bundle, follow-up chip, and missing gear
+        // Tap quick prompt -> shows bundle & missing gear
         composeRule.onNodeWithTag("ai_quick_prompt_0").performClick()
         testDispatcher.scheduler.advanceUntilIdle()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Beach Shoot Kit").assertIsDisplayed()
-        composeRule.onNodeWithTag("ai_new_plan_btn").assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithTag("ai_followup_chip_0").assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithTag("ai_bundle_item_cam_1").performClick()
         assertEquals("cam_1", openedItemId)
 
@@ -211,7 +223,7 @@ class AiPlannerGroundingAndViewModelTest {
         assertFalse(capturedCommunityPrefill?.title.isNullOrBlank())
 
         // Switch to Host mode & scan
-        composeRule.onNodeWithTag("ai_mode_host_btn").performClick()
+        composeRule.onNodeWithTag("ai_mode_host_btn").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("ai_host_scan_btn").performClick()
         testDispatcher.scheduler.advanceUntilIdle()

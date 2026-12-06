@@ -16,14 +16,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -34,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ai.HydratedAiBundle
+import com.example.ai.HydratedHostOpportunity
 import com.example.data.models.HouseListing
 import com.example.data.models.RentalItem
 import com.example.ui.theme.AccentBeigeOat
@@ -50,6 +52,7 @@ import com.example.ui.theme.AccentMint
 import com.example.ui.theme.InkCharcoal
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.InkWhite
 import com.example.ui.theme.LoopType
 import com.example.ui.theme.PaperBorder
 import com.example.ui.theme.PaperBorderSubtle
@@ -108,13 +111,6 @@ fun SmartAiTopBarButton(
 fun AiBundleCard(
     bundle: HydratedAiBundle,
     bundleIndex: Int,
-    pinnedItemIds: Set<String> = emptySet(),
-    pinnedHouseIds: Set<String> = emptySet(),
-    showInteractiveTuning: Boolean = true,
-    onTogglePinItem: (RentalItem) -> Unit = {},
-    onExcludeItem: (RentalItem) -> Unit = {},
-    onTogglePinHouse: (HouseListing) -> Unit = {},
-    onExcludeHouse: (HouseListing) -> Unit = {},
     onOpenItem: (RentalItem) -> Unit,
     onMessageHost: (RentalItem) -> Unit,
     onOpenHouse: (HouseListing) -> Unit,
@@ -164,14 +160,26 @@ fun AiBundleCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (bundle.gearDailyTotalInr > 0) {
-                MetricPillChip(label = "₹${bundle.gearDailyTotalInr}/day gear", emphasized = true)
-                MetricPillChip(label = "Est. ₹${bundle.gearTripTotalInr} for ${bundle.durationDays}d", emphasized = false)
+                MetricPillChip(
+                    label = "₹${bundle.gearDailyTotalInr}/day gear",
+                    emphasized = true
+                )
+                MetricPillChip(
+                    label = "Est. ₹${bundle.gearTripTotalInr} for ${bundle.durationDays}d",
+                    emphasized = false
+                )
             }
             if (bundle.monthlyRentTotalInr > 0) {
-                MetricPillChip(label = "₹${bundle.monthlyRentTotalInr}/mo home", emphasized = true)
+                MetricPillChip(
+                    label = "₹${bundle.monthlyRentTotalInr}/mo home",
+                    emphasized = true
+                )
             }
             if (bundle.totalDepositInr > 0) {
-                MetricPillChip(label = "Deposit ₹${bundle.totalDepositInr}", emphasized = false)
+                MetricPillChip(
+                    label = "Deposit ₹${bundle.totalDepositInr}",
+                    emphasized = false
+                )
             }
         }
 
@@ -179,10 +187,6 @@ fun AiBundleCard(
             bundle.matchedItems.forEach { item ->
                 BundleMatchedItemRow(
                     item = item,
-                    isPinned = item.id in pinnedItemIds,
-                    showInteractiveTuning = showInteractiveTuning,
-                    onTogglePin = { onTogglePinItem(item) },
-                    onExclude = { onExcludeItem(item) },
                     onOpen = { onOpenItem(item) },
                     onMessageHost = { onMessageHost(item) }
                 )
@@ -190,10 +194,6 @@ fun AiBundleCard(
             bundle.matchedHouses.forEach { house ->
                 BundleMatchedHouseRow(
                     house = house,
-                    isPinned = house.id in pinnedHouseIds,
-                    showInteractiveTuning = showInteractiveTuning,
-                    onTogglePin = { onTogglePinHouse(house) },
-                    onExclude = { onExcludeHouse(house) },
                     onOpen = { onOpenHouse(house) },
                     onMessageLandlord = { onMessageLandlord(house) }
                 )
@@ -227,7 +227,10 @@ fun AiBundleCard(
 }
 
 @Composable
-internal fun MetricPillChip(label: String, emphasized: Boolean) {
+private fun MetricPillChip(
+    label: String,
+    emphasized: Boolean
+) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(100.dp))
@@ -241,7 +244,10 @@ internal fun MetricPillChip(label: String, emphasized: Boolean) {
     ) {
         Text(
             text = label,
-            style = LoopType.Metadata.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp),
+            style = LoopType.Metadata.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp
+            ),
             color = if (emphasized) AccentForestGreen else InkCharcoal
         )
     }
@@ -250,158 +256,310 @@ internal fun MetricPillChip(label: String, emphasized: Boolean) {
 @Composable
 private fun BundleMatchedItemRow(
     item: RentalItem,
-    isPinned: Boolean,
-    showInteractiveTuning: Boolean,
-    onTogglePin: () -> Unit,
-    onExclude: () -> Unit,
     onOpen: () -> Unit,
     onMessageHost: () -> Unit
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(16.dp))
             .background(PaperIvory)
-            .border(
-                width = 1.dp,
-                color = if (isPinned) AccentForestGreen.copy(alpha = 0.55f) else PaperBorderSubtle,
-                shape = RoundedCornerShape(16.dp)
-            )
+            .border(1.dp, PaperBorderSubtle, RoundedCornerShape(16.dp))
             .clickable(onClick = onOpen)
             .padding(10.dp)
             .testTag("ai_bundle_item_${item.id}"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ListingPhoto(
-                imageUrl = item.imageUrls.firstOrNull() ?: item.imageUrl,
-                fallbackRes = item.primaryImageRes.takeIf { it != 0 } ?: R.drawable.img_welcome_hero,
-                contentDescription = item.title,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(12.dp))
+        ListingPhoto(
+            imageUrl = item.imageUrls.firstOrNull() ?: item.imageUrl,
+            fallbackRes = item.primaryImageRes.takeIf { it != 0 } ?: R.drawable.img_welcome_hero,
+            contentDescription = item.title,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(12.dp))
+        )
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = LoopType.TitleMedium.copy(fontSize = 14.5.sp),
+                color = InkCharcoal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title,
-                    style = LoopType.TitleMedium.copy(fontSize = 14.5.sp),
-                    color = InkCharcoal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${item.category.title} · ₹${item.pricePerDay}/day",
-                    style = LoopType.Metadata.copy(fontWeight = FontWeight.SemiBold),
-                    color = AccentForestGreen,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Host: ${item.owner.name} · ${item.location}",
-                    style = LoopType.Metadata.copy(fontSize = 11.sp),
-                    color = InkMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .minimumInteractiveComponentSize()
-                    .clip(CircleShape)
-                    .background(PaperPureWhite)
-                    .border(1.dp, PaperBorder, CircleShape)
-                    .clickable(onClick = onMessageHost)
-                    .testTag("ai_bundle_message_item_${item.id}"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Chat,
-                    contentDescription = "Message host for ${item.title}",
-                    tint = AccentForestGreen,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "${item.category.title} · ₹${item.pricePerDay}/day",
+                style = LoopType.Metadata.copy(fontWeight = FontWeight.SemiBold),
+                color = AccentForestGreen,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "Host: ${item.owner.name} · ${item.location}",
+                style = LoopType.Metadata.copy(fontSize = 11.sp),
+                color = InkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
-        if (showInteractiveTuning) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                RowActionPill(
-                    label = if (isPinned) "Pinned" else "Pin",
-                    icon = if (isPinned) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    active = isPinned,
-                    onClick = onTogglePin,
-                    contentDescription = if (isPinned) "Unpin ${item.title}" else "Pin ${item.title}",
-                    testTag = "ai_pin_item_${item.id}",
-                    modifier = Modifier.weight(1f)
-                )
-                RowActionPill(
-                    label = "Skip & Swap",
-                    icon = Icons.Default.Close,
-                    active = false,
-                    onClick = onExclude,
-                    contentDescription = "Skip ${item.title} and find an alternative",
-                    testTag = "ai_skip_item_${item.id}",
-                    modifier = Modifier.weight(1f)
-                )
-            }
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .minimumInteractiveComponentSize()
+                .clip(CircleShape)
+                .background(PaperPureWhite)
+                .border(1.dp, PaperBorder, CircleShape)
+                .clickable(onClick = onMessageHost)
+                .testTag("ai_bundle_message_item_${item.id}"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Chat,
+                contentDescription = "Message host for ${item.title}",
+                tint = AccentForestGreen,
+                modifier = Modifier.size(18.dp)
+            )
         }
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = InkMuted,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
 @Composable
-internal fun RowActionPill(
-    label: String,
-    icon: ImageVector,
-    active: Boolean,
-    onClick: () -> Unit,
-    contentDescription: String,
-    testTag: String,
-    modifier: Modifier = Modifier
+private fun BundleMatchedHouseRow(
+    house: HouseListing,
+    onOpen: () -> Unit,
+    onMessageLandlord: () -> Unit
 ) {
     Row(
-        modifier = modifier
-            .heightIn(min = 48.dp)
+        modifier = Modifier
+            .fillMaxWidth()
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (active) AccentMint else PaperPureWhite)
-            .border(
-                width = 1.dp,
-                color = if (active) AccentForestGreen.copy(alpha = 0.4f) else PaperBorderSubtle,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp)
-            .testTag(testTag),
+            .clip(RoundedCornerShape(16.dp))
+            .background(PaperIvory)
+            .border(1.dp, PaperBorderSubtle, RoundedCornerShape(16.dp))
+            .clickable(onClick = onOpen)
+            .padding(10.dp)
+            .testTag("ai_bundle_house_${house.id}"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        val cover = house.resolvedGalleryUrls.firstOrNull()
+        if (!cover.isNullOrBlank()) {
+            ListingPhoto(
+                imageUrl = cover,
+                fallbackRes = R.drawable.img_welcome_hero,
+                contentDescription = house.title,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AccentMint),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Apartment,
+                    contentDescription = house.title,
+                    tint = AccentForestGreen,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = house.title,
+                style = LoopType.TitleMedium.copy(fontSize = 14.5.sp),
+                color = InkCharcoal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "${house.configurationLabel} · ₹${house.monthlyRent}/mo",
+                style = LoopType.Metadata.copy(fontWeight = FontWeight.SemiBold),
+                color = AccentForestGreen,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${house.furnishing.label} · ${house.location}",
+                style = LoopType.Metadata.copy(fontSize = 11.sp),
+                color = InkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .minimumInteractiveComponentSize()
+                .clip(CircleShape)
+                .background(PaperPureWhite)
+                .border(1.dp, PaperBorder, CircleShape)
+                .clickable(onClick = onMessageLandlord)
+                .testTag("ai_bundle_message_house_${house.id}"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Chat,
+                contentDescription = "Message landlord for ${house.title}",
+                tint = AccentForestGreen,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
         Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (active) AccentForestGreen else InkSecondary,
-            modifier = Modifier.size(15.dp)
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = InkMuted,
+            modifier = Modifier.size(18.dp)
         )
-        Spacer(modifier = Modifier.size(6.dp))
+    }
+}
+
+@Composable
+fun MissingGearRequestCard(
+    missingGear: List<String>,
+    userQuery: String,
+    onPostCommunityRequest: (List<String>, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(PaperPureWhite)
+            .border(1.dp, PaperBorder, RoundedCornerShape(20.dp))
+            .padding(18.dp)
+            .testTag("ai_missing_gear_card"),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Campaign,
+                contentDescription = null,
+                tint = AccentForestGreen,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = "NOT YET IN NEIGHBORHOOD",
+                style = LoopType.EditorialTag,
+                color = AccentForestGreen
+            )
+        }
+
         Text(
-            text = label,
-            style = LoopType.Metadata.copy(
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 11.5.sp
-            ),
-            color = if (active) AccentForestGreen else InkSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            text = if (missingGear.isNotEmpty()) {
+                "Ask neighbors if anyone has: ${missingGear.joinToString(", ")}"
+            } else {
+                "Need an item not listed nearby? Ask the community board."
+            },
+            style = LoopType.BodySmall,
+            color = InkSecondary
+        )
+
+        SecondaryCTA(
+            text = "Post Community Request",
+            onClick = { onPostCommunityRequest(missingGear, userQuery) },
+            testTag = "ai_post_missing_request_btn"
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AiHostOpportunityCard(
+    opportunity: HydratedHostOpportunity,
+    index: Int,
+    onCreateDraft: (HydratedHostOpportunity) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(PaperPureWhite)
+            .border(1.dp, PaperBorderSubtle, RoundedCornerShape(20.dp))
+            .padding(18.dp)
+            .testTag("ai_host_opportunity_card_$index"),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(100.dp))
+                    .background(AccentMint)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = opportunity.category.title.uppercase(),
+                    style = LoopType.EditorialTag.copy(fontSize = 10.sp),
+                    color = AccentForestGreen
+                )
+            }
+            Text(
+                text = "Est. ₹${opportunity.suggestedDailyRateInr}/day",
+                style = LoopType.Metadata.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                color = AccentForestGreen
+            )
+        }
+
+        Text(
+            text = opportunity.suggestedTitle,
+            style = LoopType.HeadlineMedium.copy(fontSize = 19.sp),
+            color = InkCharcoal
+        )
+
+        Text(
+            text = opportunity.whyInDemand,
+            style = LoopType.BodySmall,
+            color = InkSecondary
+        )
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MetricPillChip(
+                label = "Suggested ₹${opportunity.suggestedDailyRateInr}/day",
+                emphasized = true
+            )
+            MetricPillChip(
+                label = "Deposit ₹${opportunity.recommendedDepositInr}",
+                emphasized = false
+            )
+        }
+
+        PrimaryCTA(
+            text = "Create Draft Listing",
+            onClick = { onCreateDraft(opportunity) },
+            backgroundColor = AccentForestGreen,
+            contentColor = InkWhite,
+            trailingIcon = Icons.Default.AddCircleOutline,
+            testTag = "ai_create_draft_btn_$index"
         )
     }
 }
