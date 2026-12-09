@@ -109,7 +109,7 @@
     role="dialog"
     aria-modal="true"
     aria-label="Navigation Menu"
-    class="fixed inset-0 z-50 bg-paper text-ink hidden flex-col justify-between px-6 py-4"
+    class="fixed inset-0 z-50 bg-paper text-ink hidden flex-col justify-between px-6 py-4 overflow-y-auto"
   >
     <div class="flex items-center justify-between h-[52px] rule-b pb-3">
       <a href="#top" class="mobile-overlay-link font-display font-extrabold text-[18px] tracking-[-0.04em] text-ink">
@@ -189,10 +189,10 @@
               </p>
             </div>
 
-            <div class="lg:col-span-6 flex flex-wrap items-center lg:justify-end gap-x-7 gap-y-3">
+            <div class="lg:col-span-6 flex flex-col items-stretch sm:flex-row sm:flex-wrap sm:items-center lg:justify-end gap-x-7 gap-y-3">
               <a
                 href="https://release-assets.githubusercontent.com/github-production-release-asset/1389277385/d449cfa9-9b59-4bfd-a69b-2af59fd29838?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-03T18%3A28%3A40Z&rscd=attachment%3B+filename%3DLOOP.v1.3.0.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-03T17%3A27%3A45Z&ske=2026-12-03T18%3A28%3A40Z&sks=b&skv=2018-11-09&sig=B5T1rCS0UalZEmYLc383%2BDrrPC7rGNBhtIopaLM%2FDjg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjMyMDY2NSwibmJmIjoxNzk2MzE4ODY1LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ._aViS0b1sS9u8xzQKw0gu0FPja5NPZcOLHoncWLeSTI&response-content-disposition=attachment%3B%20filename%3DLOOP.v1.3.0.apk&response-content-type=application%2Fvnd.android.package-archive" download="LOOP.v1.3.0.apk"
-                class="min-h-[44px] px-6 bg-ink text-paper rule-all hover:bg-vermilion transition-colors text-xs font-medium tracking-[-0.01em] inline-flex items-center justify-center"
+                class="w-full sm:w-auto min-h-[44px] px-6 bg-ink text-paper rule-all hover:bg-vermilion transition-colors text-xs font-medium tracking-[-0.01em] inline-flex items-center justify-center"
               >
                 Download APK ↓
               </a>
@@ -200,7 +200,7 @@
                 href="https://github.com/rkivln/loop-android-wireframe"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="min-h-[44px] inline-flex items-center text-xs font-medium text-ink border-b border-[var(--ink-primary)] hover:text-vermilion hover:border-vermilion transition-colors"
+                class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center text-xs font-medium text-ink border-b border-[var(--ink-primary)] hover:text-vermilion hover:border-vermilion transition-colors"
               >
                 Source Code ↗
               </a>
@@ -245,10 +245,10 @@
          05. INTERACTIVE ANDROID INTERFACE EXPLORER ('Interface' Section)
          ====================================================================== -->
     <section id="interface" aria-labelledby="interface-heading" class="rule-b">
-      <div class="swiss-container py-20 sm:py-28 lg:py-36">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-y-14 lg:gap-x-12 items-start">
+      <div class="swiss-container py-14 sm:py-24 lg:py-36">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-y-12 lg:gap-x-12 items-start">
           <!-- Left 5 Columns: Editorial Intro & 4 Interactive Screen Selector Rows -->
-          <div class="lg:col-span-5 reveal-section">
+          <div class="lg:col-span-5 min-w-0 reveal-section">
             <h2 id="interface-heading" class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-[-0.035em] leading-[1.02] mb-5">
               Interface
             </h2>
@@ -268,9 +268,9 @@
                 data-screen="stream"
                 class="screen-selector-row w-full py-5 sm:py-6 flex items-baseline justify-between gap-4 text-left group transition-colors"
               >
-                <div class="flex items-baseline gap-4">
-                  <span class="screen-num text-xs font-medium text-vermilion tabular-nums">01</span>
-                  <div>
+                <div class="flex items-baseline gap-4 min-w-0">
+                  <span class="screen-num text-xs font-medium text-vermilion tabular-nums shrink-0">01</span>
+                  <div class="min-w-0">
                     <span class="block font-display font-bold text-lg sm:text-xl tracking-[-0.02em] text-ink group-hover:text-vermilion transition-colors">
                       Community Listings
                     </span>
@@ -279,7 +279,7 @@
                     </span>
                   </div>
                 </div>
-                <span class="screen-arrow text-xs text-vermilion transition-transform" aria-hidden="true">→</span>
+                <span class="screen-arrow text-xs text-vermilion transition-transform shrink-0" aria-hidden="true">→</span>
               </button>
 
               <button
@@ -291,9 +291,9 @@
                 data-screen="radar"
                 class="screen-selector-row w-full py-5 sm:py-6 flex items-baseline justify-between gap-4 text-left group transition-colors"
               >
-                <div class="flex items-baseline gap-4">
-                  <span class="screen-num text-xs font-medium text-slate tabular-nums">02</span>
-                  <div>
+                <div class="flex items-baseline gap-4 min-w-0">
+                  <span class="screen-num text-xs font-medium text-slate tabular-nums shrink-0">02</span>
+                  <div class="min-w-0">
                     <span class="block font-display font-bold text-lg sm:text-xl tracking-[-0.02em] text-ink group-hover:text-vermilion transition-colors">
                       Live Discovery Map
                     </span>
@@ -302,7 +302,7 @@
                     </span>
                   </div>
                 </div>
-                <span class="screen-arrow text-xs text-slate opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true">→</span>
+                <span class="screen-arrow text-xs text-slate opacity-0 group-hover:opacity-100 transition-opacity shrink-0" aria-hidden="true">→</span>
               </button>
 
               <button
@@ -314,9 +314,9 @@
                 data-screen="threads"
                 class="screen-selector-row w-full py-5 sm:py-6 flex items-baseline justify-between gap-4 text-left group transition-colors"
               >
-                <div class="flex items-baseline gap-4">
-                  <span class="screen-num text-xs font-medium text-slate tabular-nums">03</span>
-                  <div>
+                <div class="flex items-baseline gap-4 min-w-0">
+                  <span class="screen-num text-xs font-medium text-slate tabular-nums shrink-0">03</span>
+                  <div class="min-w-0">
                     <span class="block font-display font-bold text-lg sm:text-xl tracking-[-0.02em] text-ink group-hover:text-vermilion transition-colors">
                       Community & Messaging
                     </span>
@@ -325,7 +325,7 @@
                     </span>
                   </div>
                 </div>
-                <span class="screen-arrow text-xs text-slate opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true">→</span>
+                <span class="screen-arrow text-xs text-slate opacity-0 group-hover:opacity-100 transition-opacity shrink-0" aria-hidden="true">→</span>
               </button>
 
               <button
@@ -337,9 +337,9 @@
                 data-screen="vault"
                 class="screen-selector-row w-full py-5 sm:py-6 flex items-baseline justify-between gap-4 text-left group transition-colors"
               >
-                <div class="flex items-baseline gap-4">
-                  <span class="screen-num text-xs font-medium text-slate tabular-nums">04</span>
-                  <div>
+                <div class="flex items-baseline gap-4 min-w-0">
+                  <span class="screen-num text-xs font-medium text-slate tabular-nums shrink-0">04</span>
+                  <div class="min-w-0">
                     <span class="block font-display font-bold text-lg sm:text-xl tracking-[-0.02em] text-ink group-hover:text-vermilion transition-colors">
                       Bookings & Rentals
                     </span>
@@ -348,13 +348,13 @@
                     </span>
                   </div>
                 </div>
-                <span class="screen-arrow text-xs text-slate opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true">→</span>
+                <span class="screen-arrow text-xs text-slate opacity-0 group-hover:opacity-100 transition-opacity shrink-0" aria-hidden="true">→</span>
               </button>
             </div>
           </div>
 
           <!-- Right 7 Columns: Flat-Bezel Architectural Android Device Frame -->
-          <div class="lg:col-span-7 lg-rule-l lg:pl-12 flex items-center justify-center reveal-section">
+          <div class="lg:col-span-7 min-w-0 lg-rule-l lg:pl-12 flex items-center justify-center reveal-section">
             <div class="android-chassis">
               <div class="android-screen" id="androidViewport" role="tabpanel" aria-live="polite">
                 <!-- Android Status Bar -->
@@ -368,7 +368,7 @@
                 </div>
 
                 <!-- Dynamic Screen Content Container -->
-                <div id="androidScreenBody" class="flex-1 flex flex-col justify-between px-4 pb-2">
+                <div id="androidScreenBody" class="flex-1 min-w-0 flex flex-col justify-between px-4 pb-2">
                   <!-- Populated interactively via JS -->
                 </div>
 
@@ -434,7 +434,7 @@
          06. EDITORIAL OVERVIEW & SPECIFICATIONS ('Overview' Section)
          ====================================================================== -->
     <section id="overview" aria-labelledby="overview-heading" class="rule-b">
-      <div class="swiss-container py-20 sm:py-28 lg:py-36">
+      <div class="swiss-container py-14 sm:py-24 lg:py-36">
         <div class="pb-10 sm:pb-14 mb-12 sm:mb-16 rule-b">
           <h2 id="overview-heading" class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-[-0.035em] leading-[1.02]">
             Overview
@@ -502,7 +502,7 @@
          07. EXPANDABLE ARCHITECTURE LEDGER ('Architecture' Section)
          ====================================================================== -->
     <section id="architecture" aria-labelledby="architecture-heading" class="rule-b">
-      <div class="swiss-container py-20 sm:py-28 lg:py-36">
+      <div class="swiss-container py-14 sm:py-24 lg:py-36">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-y-5 lg:gap-x-8 pb-10 sm:pb-14 rule-b items-end">
           <div class="lg:col-span-6">
             <h2 id="architecture-heading" class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-[-0.035em] leading-[1.02]">
@@ -521,7 +521,7 @@
           <div class="arch-row reveal-section" aria-expanded="true">
             <button
               type="button"
-              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-y-2 sm:gap-x-6 items-baseline text-left group"
+              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-x-3 gap-y-2 sm:gap-x-6 items-start sm:items-baseline text-left group"
               aria-controls="arch-detail-01"
             >
               <span class="col-span-2 sm:col-span-1 text-xs font-medium text-vermilion tabular-nums">01</span>
@@ -551,7 +551,7 @@
           <div class="arch-row reveal-section" aria-expanded="false">
             <button
               type="button"
-              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-y-2 sm:gap-x-6 items-baseline text-left group"
+              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-x-3 gap-y-2 sm:gap-x-6 items-start sm:items-baseline text-left group"
               aria-controls="arch-detail-02"
             >
               <span class="col-span-2 sm:col-span-1 text-xs font-medium text-slate tabular-nums">02</span>
@@ -581,7 +581,7 @@
           <div class="arch-row reveal-section" aria-expanded="false">
             <button
               type="button"
-              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-y-2 sm:gap-x-6 items-baseline text-left group"
+              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-x-3 gap-y-2 sm:gap-x-6 items-start sm:items-baseline text-left group"
               aria-controls="arch-detail-03"
             >
               <span class="col-span-2 sm:col-span-1 text-xs font-medium text-slate tabular-nums">03</span>
@@ -611,7 +611,7 @@
           <div class="arch-row reveal-section" aria-expanded="false">
             <button
               type="button"
-              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-y-2 sm:gap-x-6 items-baseline text-left group"
+              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-x-3 gap-y-2 sm:gap-x-6 items-start sm:items-baseline text-left group"
               aria-controls="arch-detail-04"
             >
               <span class="col-span-2 sm:col-span-1 text-xs font-medium text-slate tabular-nums">04</span>
@@ -641,7 +641,7 @@
           <div class="arch-row reveal-section" aria-expanded="false">
             <button
               type="button"
-              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-y-2 sm:gap-x-6 items-baseline text-left group"
+              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-x-3 gap-y-2 sm:gap-x-6 items-start sm:items-baseline text-left group"
               aria-controls="arch-detail-05"
             >
               <span class="col-span-2 sm:col-span-1 text-xs font-medium text-slate tabular-nums">05</span>
@@ -671,7 +671,7 @@
           <div class="arch-row reveal-section" aria-expanded="false">
             <button
               type="button"
-              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-y-2 sm:gap-x-6 items-baseline text-left group"
+              class="w-full py-6 sm:py-8 grid grid-cols-12 gap-x-3 gap-y-2 sm:gap-x-6 items-start sm:items-baseline text-left group"
               aria-controls="arch-detail-06"
             >
               <span class="col-span-2 sm:col-span-1 text-xs font-medium text-slate tabular-nums">06</span>
@@ -704,7 +704,7 @@
          08. RELEASE & DOWNLOAD ('Release' Section)
          ====================================================================== -->
     <section id="release" aria-labelledby="release-heading" class="rule-b bg-stone">
-      <div class="swiss-container py-20 sm:py-28 lg:py-36">
+      <div class="swiss-container py-14 sm:py-24 lg:py-36">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-y-5 lg:gap-x-8 pb-10 sm:pb-14 mb-12 sm:mb-16 rule-b items-end">
           <div class="lg:col-span-6">
             <h2 id="release-heading" class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-[-0.035em] leading-[1.02]">
@@ -720,30 +720,30 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-y-12 lg:gap-x-12 items-start">
           <!-- Release history -->
-          <div class="lg:col-span-6 reveal-section">
+          <div class="lg:col-span-6 min-w-0 reveal-section">
             <div class="rule-t divide-y divide-[var(--rule)] rule-b">
               <article class="py-7 sm:py-8">
-                <div class="flex items-baseline justify-between gap-4 mb-2.5">
-                  <h3 class="font-display font-bold text-xl tracking-[-0.02em] text-ink">v1.3.0 — House Rentals</h3>
-                  <span class="text-xs font-medium text-vermilion tabular-nums">Latest release</span>
+                <div class="flex items-baseline justify-between gap-3 mb-2.5">
+                  <h3 class="font-display font-bold text-xl tracking-[-0.02em] text-ink min-w-0">v1.3.0 — House Rentals</h3>
+                  <span class="text-xs font-medium text-vermilion tabular-nums whitespace-nowrap shrink-0">Latest release</span>
                 </div>
                 <p class="text-[14px] text-slate leading-[1.68]">
                   Introduces house rentals to LOOP, extending the peer-to-peer marketplace beyond everyday item sharing. Members can discover rental opportunities alongside community listings.
                 </p>
               </article>
               <article class="py-7 sm:py-8">
-                <div class="flex items-baseline justify-between gap-4 mb-2.5">
-                  <h3 class="font-display font-bold text-xl tracking-[-0.02em] text-ink">v1.2.0 — Discovery &amp; Media</h3>
-                  <span class="text-xs font-medium text-slate tabular-nums">Previous release</span>
+                <div class="flex items-baseline justify-between gap-3 mb-2.5">
+                  <h3 class="font-display font-bold text-xl tracking-[-0.02em] text-ink min-w-0">v1.2.0 — Discovery &amp; Media</h3>
+                  <span class="text-xs font-medium text-slate tabular-nums whitespace-nowrap shrink-0">Previous release</span>
                 </div>
                 <p class="text-[14px] text-slate leading-[1.68]">
                   Improved image loading with Coil ImageLoader, asynchronous Base64 decoding, and LRU caching, alongside discovery filtering.
                 </p>
               </article>
               <article class="py-7 sm:py-8">
-                <div class="flex items-baseline justify-between gap-4 mb-2.5">
-                  <h3 class="font-display font-bold text-xl tracking-[-0.02em] text-ink">Marketplace foundation</h3>
-                  <span class="text-xs font-medium text-slate tabular-nums">Core experience</span>
+                <div class="flex items-baseline justify-between gap-3 mb-2.5">
+                  <h3 class="font-display font-bold text-xl tracking-[-0.02em] text-ink min-w-0">Marketplace foundation</h3>
+                  <span class="text-xs font-medium text-slate tabular-nums whitespace-nowrap shrink-0">Core experience</span>
                 </div>
                 <p class="text-[14px] text-slate leading-[1.68]">
                   Real-time listings, community posts, direct owner messaging, reservations, OTP handover confirmation, and live map discovery.
@@ -753,7 +753,7 @@
           </div>
 
           <!-- Release destinations -->
-          <div class="lg:col-span-6 reveal-section">
+          <div class="lg:col-span-6 min-w-0 reveal-section">
             <div class="bg-paper rule-all p-7 sm:p-10">
               <div class="pb-6 mb-6 rule-b">
                 <p class="text-xs font-medium text-vermilion mb-2">LOOP / ANDROID RELEASE</p>
@@ -762,29 +762,29 @@
               </div>
               <dl class="divide-y divide-[var(--rule)] rule-b text-xs mb-8">
                 <div class="py-3.5 flex items-center justify-between gap-4">
-                  <dt class="text-slate">Platform</dt><dd class="text-ink font-medium">Android</dd>
+                  <dt class="text-slate shrink-0">Platform</dt><dd class="text-ink font-medium text-right">Android</dd>
                 </div>
                 <div class="py-3.5 flex items-center justify-between gap-4">
-                  <dt class="text-slate">Language &amp; UI</dt><dd class="text-ink font-medium">Kotlin · Jetpack Compose</dd>
+                  <dt class="text-slate shrink-0">Language &amp; UI</dt><dd class="text-ink font-medium text-right">Kotlin · Jetpack Compose</dd>
                 </div>
                 <div class="py-3.5 flex items-center justify-between gap-4">
-                  <dt class="text-slate">Backend</dt><dd class="text-ink font-medium">Firebase</dd>
+                  <dt class="text-slate shrink-0">Backend</dt><dd class="text-ink font-medium text-right">Firebase</dd>
                 </div>
                 <div class="py-3.5 flex items-center justify-between gap-4">
-                  <dt class="text-slate">Maintainer</dt><dd class="text-ink font-medium">Gokulan A · @rkivln</dd>
+                  <dt class="text-slate shrink-0">Maintainer</dt><dd class="text-ink font-medium text-right">Gokulan A · @rkivln</dd>
                 </div>
               </dl>
-              <div class="flex flex-wrap items-center gap-3">
+              <div class="flex flex-col items-stretch sm:flex-row sm:flex-wrap sm:items-center gap-3">
                 <a href="https://release-assets.githubusercontent.com/github-production-release-asset/1389277385/d449cfa9-9b59-4bfd-a69b-2af59fd29838?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-03T18%3A28%3A40Z&rscd=attachment%3B+filename%3DLOOP.v1.3.0.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-03T17%3A27%3A45Z&ske=2026-12-03T18%3A28%3A40Z&sks=b&skv=2018-11-09&sig=B5T1rCS0UalZEmYLc383%2BDrrPC7rGNBhtIopaLM%2FDjg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjMyMDY2NSwibmJmIjoxNzk2MzE4ODY1LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ._aViS0b1sS9u8xzQKw0gu0FPja5NPZcOLHoncWLeSTI&response-content-disposition=attachment%3B%20filename%3DLOOP.v1.3.0.apk&response-content-type=application%2Fvnd.android.package-archive" download="LOOP.v1.3.0.apk"
-                   class="min-h-[46px] px-6 bg-ink text-paper rule-all hover:bg-vermilion transition-colors text-xs font-medium inline-flex items-center justify-center">
+                   class="w-full sm:w-auto min-h-[46px] px-6 bg-ink text-paper rule-all hover:bg-vermilion transition-colors text-xs font-medium inline-flex items-center justify-center">
                   Download APK ↓
                 </a>
                 <a href="https://github.com/rkivln/loop-android-wireframe" target="_blank" rel="noopener noreferrer"
-                   class="min-h-[46px] px-6 rule-all text-ink hover:bg-ink hover:text-paper transition-colors text-xs font-medium inline-flex items-center justify-center">
+                   class="w-full sm:w-auto min-h-[46px] px-6 rule-all text-ink hover:bg-ink hover:text-paper transition-colors text-xs font-medium inline-flex items-center justify-center">
                   Source Code ↗
                 </a>
                 <a href="https://loop.app" target="_blank" rel="noopener noreferrer"
-                   class="min-h-[46px] px-2 text-ink hover:text-vermilion transition-colors text-xs font-medium inline-flex items-center justify-center">
+                   class="w-full sm:w-auto min-h-[46px] px-2 text-ink hover:text-vermilion transition-colors text-xs font-medium inline-flex items-center justify-center">
                   loop.app ↗
                 </a>
               </div>
@@ -820,8 +820,8 @@
           </ul>
         </div>
 
-        <div class="lg:col-span-4 lg:text-right">
-          <a href="https://github.com/rkivln/loop-android-wireframe" target="_blank" rel="noopener noreferrer" class="text-[14px] text-ink hover:text-vermilion transition-colors inline-block mb-2">
+        <div class="lg:col-span-4 min-w-0 flex flex-col items-start lg:items-end gap-2 lg:text-right">
+          <a href="https://github.com/rkivln/loop-android-wireframe" target="_blank" rel="noopener noreferrer" class="text-[14px] text-ink hover:text-vermilion transition-colors inline-block break-words max-w-full">
             github.com/rkivln/loop-android-wireframe ↗
           </a>
           <a href="https://loop.app" target="_blank" rel="noopener noreferrer" class="text-xs text-slate hover:text-vermilion">loop.app ↗</a>
@@ -1271,25 +1271,26 @@
         if (appState.activeScreen === 'stream') {
           const visibleNotes = streamNotes.filter((n) => n.radiusGroup.includes(appState.radius));
           const radii = ['All'];
+          const radiusGridClass = radii.length === 1 ? 'grid-cols-1' : radii.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
 
           androidScreenBody.innerHTML = `
-            <div class="screen-view space-y-3 pt-1">
-              <div class="flex items-baseline justify-between px-1">
-                <div>
+            <div class="screen-view space-y-3 pt-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-2 px-1">
+                <div class="min-w-0">
                   <p class="text-[11px] text-slate">Community Listings</p>
                   <h3 class="font-display font-extrabold text-[22px] tracking-[-0.03em] leading-tight text-ink">
                     Discover nearby
                   </h3>
                 </div>
-                <span class="text-[11px] font-medium text-vermilion tabular-nums">${visibleNotes.length} active</span>
+                <span class="text-[11px] font-medium text-vermilion tabular-nums whitespace-nowrap shrink-0">${visibleNotes.length} active</span>
               </div>
 
               <!-- Radius Segmented Pills -->
-              <div class="grid grid-cols-3 gap-1.5 p-1 bg-stone m3-pill" role="group" aria-label="Listing filter">
+              <div class="grid ${radiusGridClass} gap-1.5 p-1 bg-stone m3-pill" role="group" aria-label="Listing filter">
                 ${radii
                   .map((r) => {
                     const active = appState.radius === r;
-                    return `<button type="button" data-radius="${r}" class="radius-pill-btn py-1.5 text-[11px] font-medium tabular-nums m3-pill transition-colors ${
+                    return `<button type="button" data-radius="${r}" class="radius-pill-btn py-1.5 px-3 text-[11px] font-medium tabular-nums m3-pill transition-colors ${
                       active ? 'bg-ink text-paper' : 'text-slate hover:text-ink'
                     }">${r}</button>`;
                   })
@@ -1297,17 +1298,17 @@
               </div>
 
               <!-- Feed Cards -->
-              <div class="space-y-2.5">
+              <div class="space-y-2.5 min-w-0">
                 ${visibleNotes
                   .map((note) => {
                     const isExpanded = appState.expandedNoteId === note.id;
                     return `
-                      <button type="button" data-note-id="${note.id}" class="note-card-btn w-full text-left p-3.5 m3-card transition-colors ${
+                      <button type="button" data-note-id="${note.id}" class="note-card-btn w-full min-w-0 overflow-hidden text-left p-3.5 m3-card transition-colors ${
                         isExpanded ? 'bg-stone border border-[var(--rule-strong)]' : 'bg-stone/55 border border-[var(--rule)]'
                       }">
-                        <div class="flex items-center justify-between text-[11px] mb-1.5 tabular-nums">
-                          <span class="font-medium text-ink">${note.handle}</span>
-                          <span class="text-vermilion font-medium">${note.distance} · ${note.time}</span>
+                        <div class="flex items-center justify-between gap-2 text-[11px] mb-1.5 tabular-nums">
+                          <span class="font-medium text-ink truncate">${note.handle}</span>
+                          <span class="text-vermilion font-medium whitespace-nowrap shrink-0">${note.distance} · ${note.time}</span>
                         </div>
                         <p class="font-display font-bold text-[13.5px] leading-[1.3] tracking-[-0.015em] text-ink mb-1">
                           ${note.title}
@@ -1329,19 +1330,19 @@
           const selectedNode = radarNodes.find((n) => n.id === appState.selectedNodeId) || radarNodes[0];
 
           androidScreenBody.innerHTML = `
-            <div class="screen-view space-y-3 pt-1">
-              <div class="flex items-baseline justify-between px-1">
-                <div>
+            <div class="screen-view space-y-3 pt-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-2 px-1">
+                <div class="min-w-0">
                   <p class="text-[11px] text-slate">Live Discovery Map</p>
                   <h3 class="font-display font-extrabold text-[22px] tracking-[-0.03em] leading-tight text-ink">
                     Nearby on map
                   </h3>
                 </div>
-                <span class="text-[11px] font-medium text-vermilion">Map view</span>
+                <span class="text-[11px] font-medium text-vermilion whitespace-nowrap shrink-0">Map view</span>
               </div>
 
               <!-- Concentric Spatial Radar Canvas -->
-              <div class="relative w-full aspect-square max-h-[250px] mx-auto bg-stone/65 m3-card border border-[var(--rule)] flex items-center justify-center overflow-hidden">
+              <div class="relative w-full max-w-[232px] sm:max-w-[250px] aspect-square mx-auto bg-stone/65 m3-card border border-[var(--rule)] flex items-center justify-center overflow-hidden">
                 <div class="w-[82%] h-[82%] rounded-full border border-[var(--rule)] radar-pulse flex items-center justify-center">
                   <div class="w-[62%] h-[62%] rounded-full border border-[var(--rule)] flex items-center justify-center">
                     <div class="w-[42%] h-[42%] rounded-full border border-[var(--rule-strong)]"></div>
@@ -1373,13 +1374,13 @@
 
               <!-- Selected Node Telemetry Card -->
               <div class="p-3.5 bg-stone m3-card border border-[var(--rule)] space-y-2 text-[11.5px]">
-                <div class="flex items-center justify-between">
-                  <span class="font-display font-bold text-sm text-ink">${selectedNode.alias}</span>
-                  <span class="text-vermilion font-medium tabular-nums">${selectedNode.bearing}</span>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm text-ink truncate">${selectedNode.alias}</span>
+                  <span class="text-vermilion font-medium tabular-nums whitespace-nowrap shrink-0">${selectedNode.bearing}</span>
                 </div>
-                <div class="flex items-center justify-between text-slate pt-1 border-t border-[var(--rule)] tabular-nums">
+                <div class="flex items-center justify-between gap-2 text-slate pt-1 border-t border-[var(--rule)] tabular-nums">
                   <span>${selectedNode.transport}</span>
-                  <span>${selectedNode.rssi}</span>
+                  <span class="text-right">${selectedNode.rssi}</span>
                 </div>
               </div>
             </div>
@@ -1388,15 +1389,15 @@
           const activeThread = directThreads.find((t) => t.id === appState.activeThreadId) || directThreads[0];
 
           androidScreenBody.innerHTML = `
-            <div class="screen-view space-y-3 pt-1">
-              <div class="flex items-baseline justify-between px-1">
-                <div>
+            <div class="screen-view space-y-3 pt-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-2 px-1">
+                <div class="min-w-0">
                   <p class="text-[11px] text-slate">Community & Messaging</p>
                   <h3 class="font-display font-extrabold text-[22px] tracking-[-0.03em] leading-tight text-ink">
                     Talk to the owner
                   </h3>
                 </div>
-                <span class="text-[11px] font-medium text-vermilion">Firestore</span>
+                <span class="text-[11px] font-medium text-vermilion whitespace-nowrap shrink-0">Firestore</span>
               </div>
 
               <!-- Thread Switcher Pills -->
@@ -1413,9 +1414,9 @@
 
               <!-- Conversation Sheet -->
               <div class="p-3.5 bg-stone/65 m3-card border border-[var(--rule)] space-y-2.5">
-                <div class="flex items-center justify-between text-[10.5px] text-slate pb-2 border-b border-[var(--rule)]">
+                <div class="flex items-center justify-between gap-2 text-[10.5px] text-slate pb-2 border-b border-[var(--rule)]">
                   <span>${activeThread.distance}</span>
-                  <span>${activeThread.cipher}</span>
+                  <span class="text-right">${activeThread.cipher}</span>
                 </div>
 
                 <div class="space-y-2 py-1">
@@ -1442,29 +1443,29 @@
           const retentions = ['6h', '24h', '7d'];
 
           androidScreenBody.innerHTML = `
-            <div class="screen-view space-y-3 pt-1">
-              <div class="flex items-baseline justify-between px-1">
-                <div>
+            <div class="screen-view space-y-3 pt-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-2 px-1">
+                <div class="min-w-0">
                   <p class="text-[11px] text-slate">Bookings & Rentals</p>
                   <h3 class="font-display font-extrabold text-[22px] tracking-[-0.03em] leading-tight text-ink">
                     Rental activity
                   </h3>
                 </div>
-                <span class="text-[11px] font-medium text-vermilion">Room</span>
+                <span class="text-[11px] font-medium text-vermilion whitespace-nowrap shrink-0">Room</span>
               </div>
 
               <div class="p-3.5 bg-stone m3-card border border-[var(--rule)] space-y-2 text-[11.5px]">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-3">
                   <span class="text-slate">Booking status</span>
-                  <span class="font-medium text-ink tabular-nums">Awaiting confirmation</span>
+                  <span class="font-medium text-ink tabular-nums text-right">Awaiting confirmation</span>
                 </div>
-                <div class="flex items-center justify-between pt-2 border-t border-[var(--rule)]">
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--rule)]">
                   <span class="text-slate">Pickup schedule</span>
-                  <span class="font-medium text-ink tabular-nums">View booking details</span>
+                  <span class="font-medium text-ink tabular-nums text-right">View booking details</span>
                 </div>
-                <div class="flex items-center justify-between pt-2 border-t border-[var(--rule)]">
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--rule)]">
                   <span class="text-slate">Handover</span>
-                  <span class="font-medium text-vermilion">4-digit OTP</span>
+                  <span class="font-medium text-vermilion text-right">4-digit OTP</span>
                 </div>
               </div>
 
